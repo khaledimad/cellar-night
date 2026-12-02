@@ -1,0 +1,22 @@
+name: "Watchdog: lineups fresh"
+
+on:
+  schedule:
+    - cron: "47 * * * *"
+  workflow_dispatch:
+
+jobs:
+  watchdog:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Call the health route
+        env:
+          APP_URL: ${{ secrets.APP_URL }}
+          INGEST_SECRET: ${{ secrets.INGEST_SECRET }}
+        run: |
+          status=$(curl -sS -m 60 -o response.json -w "%{http_code}" \
+            -X GET "$APP_URL/api/health" \
+            -H "x-ingest-secret: $INGEST_SECRET")
+          cat response.json
+          echo
+          test "$status" = "200"
