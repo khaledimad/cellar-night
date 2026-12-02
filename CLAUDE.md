@@ -17,7 +17,7 @@ A star is the alert. There is no separate favourites list, alert list or setting
 - Supabase Auth (email and password) and Postgres, read and written through Drizzle on the server.
 - Claude Haiku 5.5 (`claude-haiku-5-5`) for the chat, with tools.
 - Nodemailer over Gmail for the alert email.
-- GitHub Actions calls the refresh route every 2 hours.
+- GitHub Actions calls the refresh route on a schedule timed to the Cellar's posting pattern (15 minutes on Tuesdays, 30 minutes noon to 1 am New York, hourly otherwise) and an hourly watchdog calls the health route.
 - Vercel hosts the app.
 
 ## Folder map
@@ -35,14 +35,17 @@ A star is the alert. There is no separate favourites list, alert list or setting
 | `lib/db` | Drizzle client (`index.ts`) and table definitions (`schema.ts`) |
 | `lib/names.ts` | `normalizeName`, the only way names are matched |
 | `lib/booking.ts` | `bookingUrl` and `nyEpochSeconds` |
-| `lib/ingest` | Lineup feed fetch, HTML parse, upsert |
+| `lib/ingest` | Lineup feed fetch, HTML parse, upsert; `on-visit.ts` refreshes on a page visit when data is old |
 | `lib/alerts` | Finds new appearances for starred comedians and sends the email |
 | `lib/seats` | Booking feed fetch and seat counts |
 | `lib/queries` | Read queries and star/follow functions; plain arguments, no cookies |
 | `lib/chat` | Chat tool loop and tools |
 | `drizzle` | Generated SQL migrations |
 | `tests` | Vitest tests |
-| `.github/workflows` | The 2-hourly refresh |
+| `lib/health` | Stale check: threshold from the last 14 days of refresh gaps |
+| `lib/ops` | `notifyOwner`, the email to the app owner about a problem |
+| `app/api/health` | Protected health route: 503 and an owner email when lineups are stale |
+| `.github/workflows` | The timed refresh and the hourly watchdog |
 
 Tables are defined in `lib/db/schema.ts`; migrations live in `drizzle/`.
 
@@ -102,6 +105,7 @@ curl -s -X POST "$APP_URL/api/ingest" -H "x-ingest-secret: $INGEST_SECRET"
 | `INGEST_SECRET` | Secret the refresh route expects in `x-ingest-secret` |
 | `GMAIL_SMTP_USER` | Gmail account that sends the alert email |
 | `GMAIL_APP_PASSWORD` | App password for that account |
+| `OWNER_EMAIL` | Optional. Where owner problem emails go; defaults to `GMAIL_SMTP_USER` |
 | `APP_URL` | Public address of the app |
 
 Never commit `.env.local`; never log a value.

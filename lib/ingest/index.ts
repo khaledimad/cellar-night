@@ -15,6 +15,8 @@ export type IngestResult = {
   datesFetched: number;
   showsSeen: number;
   appearancesAdded: number;
+  alertsSent: number;
+  alertsFailed: number;
   newAppearanceIds: number[];
   ok: boolean;
   error: string | null;
@@ -124,6 +126,8 @@ export async function ingestUpcoming(daysAhead = 35): Promise<IngestResult> {
     datesFetched: 0,
     showsSeen: 0,
     appearancesAdded: 0,
+    alertsSent: 0,
+    alertsFailed: 0,
     newAppearanceIds: [],
     ok: false,
     error: null,
@@ -170,9 +174,14 @@ export async function ingestUpcoming(daysAhead = 35): Promise<IngestResult> {
     problems.push(err instanceof Error ? err.message : String(err));
   }
 
-  if (result.ok && result.newAppearanceIds.length > 0) {
+  if (result.ok) {
     try {
-      await sendAlerts(result.newAppearanceIds);
+      const alerts = await sendAlerts(result.newAppearanceIds);
+      result.alertsSent = alerts.sent;
+      result.alertsFailed = alerts.failed.length;
+      for (const f of alerts.failed) {
+        problems.push(`Alerts: ${f.reason} (user ${f.userId})`);
+      }
     } catch (err) {
       problems.push(
         `Alerts: ${err instanceof Error ? err.message : String(err)}`,

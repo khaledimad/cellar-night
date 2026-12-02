@@ -32,7 +32,7 @@ describe("POST /api/ingest", () => {
   });
 
   it("runs the refresh with the right secret", async () => {
-    ingestUpcoming.mockResolvedValue({ ok: true });
+    ingestUpcoming.mockResolvedValue({ ok: true, alertsFailed: 0 });
     refreshSeats.mockResolvedValue({ ok: true, showsMatched: 3 });
     const res = await POST(
       new Request("http://localhost/api/ingest", {
@@ -43,7 +43,21 @@ describe("POST /api/ingest", () => {
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({
       ok: true,
+      alertsFailed: 0,
       seats: { ok: true, showsMatched: 3 },
     });
+  });
+
+  it("answers 500 when the refresh failed or alerts failed", async () => {
+    refreshSeats.mockResolvedValue({ ok: true });
+    const req = () =>
+      new Request("http://localhost/api/ingest", {
+        method: "POST",
+        headers: { "x-ingest-secret": "route-test-secret" },
+      });
+    ingestUpcoming.mockResolvedValue({ ok: false, alertsFailed: 0 });
+    expect((await POST(req())).status).toBe(500);
+    ingestUpcoming.mockResolvedValue({ ok: true, alertsFailed: 2 });
+    expect((await POST(req())).status).toBe(500);
   });
 });

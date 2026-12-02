@@ -1,4 +1,4 @@
-import { and, eq, inArray, sql } from "drizzle-orm";
+import { and, eq, inArray, or, sql } from "drizzle-orm";
 import nodemailer from "nodemailer";
 import { db } from "@/lib/db";
 import {
@@ -10,8 +10,9 @@ import {
   shows,
 } from "@/lib/db/schema";
 import { bookingUrl } from "@/lib/booking";
+import { notifyOwner } from "@/lib/ops/notify";
 
-type Pair = {
+export type Pair = {
   userId: string;
   showId: number;
   comedianId: number;
@@ -22,7 +23,7 @@ type Pair = {
   roomName: string;
 };
 
-type UserAlert = {
+export type UserAlert = {
   userId: string;
   pairs: Pair[];
 };
@@ -156,10 +157,39 @@ ${sectionHtml}
   return { subject, html, text };
 }
 
-// Emails each user who starred a comedian in the new appearances, once per
-// run, and records every pair so it is never sent again.
-export async function sendAlerts(newAppearanceIds: number[]): Promise<number> {
-  if (newAppearanceIds.length === 0) return 0;
+export type AlertResult = {
+  sent: number;
+  failed: { userId: string; reason: string }[];
+};
+
+// Sends each user's alert independently. One failure never stops the others,
+// and nothing is recorded for a failed user so the next refresh retries it.
+export async function deliverAlerts(
+  alerts: UserAlert[],
+  send: (alert: UserAlert) => Promise<void>,
+  record: (alert: UserAlert) => Promise<void>,
+): Promise<AlertResult> {
+  const result: AlertResult = { sent: 0, failed: [] };
+  for (const alert of alerts) {
+    try {
+      await send(alert);
+      await record(alert);
+      result.sent += 1;
+    } catch (err) {
+      result.failed.push({
+        userId: alert.userId,
+        reason: err instanceof Error ? err.message : String(err),
+      });
+    }
+  }
+  return result;
+}
+
+// Emails each user who starred a comedian in this run's new appearances, or in
+// appearances from the last 48 hours that were never emailed (a retry).
+export async function sendAlerts(newAppearanceIds: number[]): Promise<AlertResult> {
+  const isNew =
+    newAppearanceIds.length > 0 ? inArray(appearances.id, newAppearanceIds) : sql`false`;
 
   const rows: Pair[] = await db
     .select({
@@ -179,7 +209,10 @@ export async function sendAlerts(newAppearanceIds: number[]): Promise<number> {
     .innerJoin(rooms, eq(rooms.id, shows.roomId))
     .where(
       and(
-        inArray(appearances.id, newAppearanceIds),
+        or(
+          isNew,
+          sql`(${appearances.firstSeenAt} > ${favourites.createdAt} and ${appearances.firstSeenAt} > now() - interval '48 hours')`,
+        ),
         sql`${shows.startsAt} > now()`,
         sql`not exists (
           select 1 from ${alertsSent} a
@@ -190,7 +223,7 @@ export async function sendAlerts(newAppearanceIds: number[]): Promise<number> {
       ),
     );
 
-  if (rows.length === 0) return 0;
+  if (rows.length === 0) return { sent: 0, failed: [] };
 
   const byUser = new Map<string, UserAlert>();
   for (const row of rows) {
@@ -221,39 +254,90 @@ export async function sendAlerts(newAppearanceIds: number[]): Promise<number> {
 
   const appUrl = process.env.APP_URL?.replace(/\/+$/, "");
 
-  let sent = 0;
-  for (const alert of byUser.values()) {
-    const to = emailOf.get(alert.userId);
-    if (!to) continue;
-    const { subject, text, html } = renderAlertEmail(
-      alert.pairs.map((p) => ({
-        showId: p.showId,
-        comedianName: p.comedianName,
-        showDate: p.showDate,
-        showTime: p.showTime,
-        startsAt: p.startsAt,
-        room: p.roomName,
-      })),
-      appUrl,
-    );
-    await transport.sendMail({
-      from: { name: "Who's at the Cellar", address: user },
-      to,
-      subject,
-      text,
-      html,
-    });
-    await db
-      .insert(alertsSent)
-      .values(
-        alert.pairs.map((p) => ({
-          userId: p.userId,
+  const result = await deliverAlerts(
+    [...byUser.values()],
+    async (alert) => {
+      const to = emailOf.get(alert.userId);
+      if (!to) throw new Error("no email address");
+      // Claim the pairs before sending, so two refreshes that overlap can
+      // never both email the same show. Only pairs this run claimed are sent.
+      const claimed = await db
+        .insert(alertsSent)
+        .values(
+          alert.pairs.map((p) => ({
+            userId: p.userId,
+            showId: p.showId,
+            comedianId: p.comedianId,
+          })),
+        )
+        .onConflictDoNothing()
+        .returning({ showId: alertsSent.showId, comedianId: alertsSent.comedianId });
+      const mine = new Set(claimed.map((c) => `${c.showId}:${c.comedianId}`));
+      const pairs = alert.pairs.filter((p) => mine.has(`${p.showId}:${p.comedianId}`));
+      if (pairs.length === 0) return;
+      const { subject, text, html } = renderAlertEmail(
+        pairs.map((p) => ({
           showId: p.showId,
-          comedianId: p.comedianId,
+          comedianName: p.comedianName,
+          showDate: p.showDate,
+          showTime: p.showTime,
+          startsAt: p.startsAt,
+          room: p.roomName,
         })),
-      )
-      .onConflictDoNothing();
-    sent += 1;
+        appUrl,
+      );
+      try {
+        await transport.sendMail({
+          from: { name: "Who's at the Cellar", address: user },
+          to,
+          subject,
+          text,
+          html,
+        });
+      } catch (err) {
+        // Release the claim so the next refresh retries these pairs.
+        for (const p of pairs) {
+          await db
+            .delete(alertsSent)
+            .where(
+              and(
+                eq(alertsSent.userId, p.userId),
+                eq(alertsSent.showId, p.showId),
+                eq(alertsSent.comedianId, p.comedianId),
+              ),
+            );
+        }
+        throw err;
+      }
+    },
+    async () => {
+      // Recorded by the claim above.
+    },
+  );
+
+  // Tell the owner once per failing streak, not on every retry: skip when the
+  // previous finished refresh already reported an alert failure.
+  let alreadyReported = false;
+  if (result.failed.length > 0) {
+    const prev = (await db.execute(
+      sql`select error from ingest_runs where finished_at is not null order by finished_at desc limit 1`,
+    )) as unknown as { error: string | null }[];
+    alreadyReported = (prev[0]?.error ?? "").includes("Alerts:");
   }
-  return sent;
+  if (result.failed.length > 0 && !alreadyReported) {
+    try {
+      await notifyOwner(
+        "Alert emails failed",
+        [
+          `${result.failed.length} alert email(s) failed in this refresh:`,
+          ...result.failed.map((f) => `- user ${f.userId}: ${f.reason}`),
+          "",
+          "They will be retried on the next refresh for up to 48 hours.",
+        ].join("\n"),
+      );
+    } catch {
+      // the owner note is best effort; the failures are also in the refresh result
+    }
+  }
+  return result;
 }

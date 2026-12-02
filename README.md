@@ -16,7 +16,8 @@ The Cellar posts its lineups a few days ahead and they change often. Finding out
 - **Alert email.** A star is the alert. When a starred comedian is added to a lineup, you get one email per refresh, grouped by comedian, with the date, time, room and booking link of every new show. The same show is never sent twice.
 - **Lineups.** One night at a time for every date with a posted show, one line per show, with seats left, a switch to hide sold-out shows, and each lineup one tap away with a star beside every name. Tap a name to read the comedian's credits.
 - **Ask the Cellar.** A chat that answers questions about the upcoming lineups ("who is on Wednesday with seats left?") and can follow a comedian for you, and gives the booking link for a show it recommends. It answers only from the database.
-- **Refresh every 2 hours.** A scheduled job reloads every date the Cellar's lineup feed holds, then the seat counts from its booking feed.
+- **Refresh timed to the Cellar's posting pattern.** A scheduled job reloads every date the Cellar's lineup feed holds, then the seat counts from its booking feed: every 15 minutes on Tuesdays 9 am to 8 pm New York (when the weekly lineup lands), every 30 minutes from noon to 1 am, hourly otherwise. Opening the app also starts a refresh when the data is over 30 minutes old.
+- **The owner hears about problems first.** An hourly check emails the owner when there has been no good refresh for longer than the app's own recent norm (the 90th-percentile gap between good refreshes over the last 14 days, never under 2 hours), and the Lineups tab says the lineups may be out of date. A failed alert email is reported to the owner and retried on later refreshes for up to 48 hours.
 
 ## What is incomplete
 
@@ -27,6 +28,7 @@ The Cellar posts its lineups a few days ahead and they change often. Finding out
 - **No password reset and no email confirmation.**
 - **The chat keeps no history.** A conversation lasts for one page visit, and the limit of 20 questions an hour is counted in memory, so it resets when the app redeploys.
 - **Emails are sent from a Gmail account**, which is fine for a handful of users and not for many.
+- **The refresh schedule was set once from two weeks of history.** It does not re-learn the Cellar's posting hours by itself; the stale threshold does adjust by itself.
 
 ## Future releases
 
