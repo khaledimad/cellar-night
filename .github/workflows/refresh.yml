@@ -2,7 +2,20 @@ name: Refresh lineups
 
 on:
   schedule:
-    - cron: "0 */2 * * *"
+    # Measured on production over 14 days: the old "every 2 hours" schedule
+    # really ran only 1 to 4 refreshes a day (gap median 8.2 h, 90th percentile
+    # 11.4 h, longest 23.2 h). The two big weekly lineup drops (479 and 471
+    # entries) were both posted on a Tuesday, and 9 of 13 refreshes that found
+    # new entries ran between 3 pm and midnight New York.
+    # Times are UTC; New York is UTC-5.
+    #  Tuesday 9 am to 8 pm New York, every 15 min: the weekly big drop
+    - cron: "*/15 14-23 * * 2"
+    - cron: "*/15 0 * * 3"
+    #  Noon to 1 am New York, every 30 min, every day
+    - cron: "13,43 17-23 * * *"
+    - cron: "13,43 0-5 * * *"
+    #  Hourly otherwise (1 am to 11 am New York)
+    - cron: "13 6-16 * * *"
   workflow_dispatch:
 
 jobs:
