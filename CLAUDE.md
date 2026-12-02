@@ -92,6 +92,7 @@ curl -s -X POST "$APP_URL/api/ingest" -H "x-ingest-secret: $INGEST_SECRET"
 - Ingest uses upserts only; a second run with no feed change adds 0 rows.
 - Name matching goes through `normalizeName`; no fuzzy matching.
 - postgres.js with `prepare: false` on the pooled connection.
+- A deploy is reported as live only after a signed-in browser check: sign in on the live address with the test user in Playwright and read the Lineups tab's "Lineups updated" line. A curl of the routes alone is not enough.
 
 ## Env vars (names only)
 
