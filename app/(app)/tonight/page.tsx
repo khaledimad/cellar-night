@@ -8,6 +8,7 @@ import { StarToggle } from "@/components/star-toggle";
 import { getStarred } from "@/lib/queries/favourites";
 import { getShowDates } from "@/lib/queries/dates";
 import { seatStatus } from "@/lib/queries/seat-status";
+import { checkFreshness } from "@/lib/health";
 import { getLastRefresh, getNight } from "@/lib/queries/shows";
 
 type SearchParams = Promise<{ [key: string]: string | string[] | undefined }>;
@@ -45,10 +46,11 @@ async function Night({ searchParams }: { searchParams: SearchParams }) {
   const date = requested && dates.includes(requested) ? requested : dates[0];
   const hide = one(params.hide) === "1";
 
-  const [night, starred, refreshed] = await Promise.all([
+  const [night, starred, refreshed, freshness] = await Promise.all([
     getNight(date),
     getStarred(user.id),
     getLastRefresh(),
+    checkFreshness(),
   ]);
   const starredIds = new Set(starred.map((c) => c.id));
   const hasSeatCounts = night.some((s) => s.capacity !== null);
@@ -62,6 +64,11 @@ async function Night({ searchParams }: { searchParams: SearchParams }) {
         {refreshed
           ? `Lineups updated ${minutesAgoLabel(refreshed)}`
           : "No lineups loaded yet"}
+        {refreshed && freshness.stale && (
+          <span className="ml-2 font-medium text-amber-700 dark:text-amber-400">
+            Lineups may be out of date
+          </span>
+        )}
       </p>
 
       <nav aria-label="Nights" className="flex gap-1 overflow-x-auto pb-1">

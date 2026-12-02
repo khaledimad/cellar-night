@@ -13,5 +13,6 @@ export async function POST(request: Request) {
   }
   const result = await ingestUpcoming();
   const seats = await refreshSeats();
-  return Response.json({ ...result, seats });
+  const failed = !result.ok || result.alertsFailed > 0;
+  return Response.json({ ...result, seats }, { status: failed ? 500 : 200 });
 }

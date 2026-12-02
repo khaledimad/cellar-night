@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { signOut } from "@/app/auth/actions";
 import { BrandWordmark } from "@/components/brand-wordmark";
+import { RefreshOnVisit } from "@/components/refresh-on-visit";
 import { NavLinks, NavLinksFallback } from "@/components/nav-links";
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
@@ -20,6 +21,9 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         </div>
       </header>
       <div className="mx-auto w-full max-w-2xl flex-1 px-4 py-6">{children}</div>
+      <Suspense fallback={null}>
+        <RefreshOnVisit />
+      </Suspense>
     </div>
   );
 }
