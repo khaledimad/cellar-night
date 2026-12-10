@@ -3,9 +3,9 @@ import { Suspense } from "react";
 import { Avatar } from "@/components/avatar";
 import { formatDayChip, minutesAgoLabel, tidyCredits, playedText } from "@/components/format";
 import { ListHideSwitch } from "@/components/list-hide-switch";
-import { getCurrentUser } from "@/components/session";
+import { getOptionalUser } from "@/components/session";
 import { BookLink, SeatText } from "@/components/show-actions";
-import { StarToggle } from "@/components/star-toggle";
+import { StarSignUpLink, StarToggle } from "@/components/star-toggle";
 import { getStarred } from "@/lib/queries/favourites";
 import { getShowDates } from "@/lib/queries/dates";
 import { seatStatus } from "@/lib/queries/seat-status";
@@ -43,7 +43,7 @@ function nightHref(date: string, hide: boolean): string {
 
 async function Night({ searchParams }: { searchParams: SearchParams }) {
   const params = await searchParams;
-  const user = await getCurrentUser();
+  const user = await getOptionalUser();
   const dates = await getShowDates();
   const requested = one(params.date);
   const date = requested && dates.includes(requested) ? requested : dates[0];
@@ -51,7 +51,7 @@ async function Night({ searchParams }: { searchParams: SearchParams }) {
 
   const [night, starred, refreshed, freshness] = await Promise.all([
     getNight(date),
-    getStarred(user.id),
+    user ? getStarred(user.id) : Promise.resolve([]),
     getLastRefresh(),
     checkFreshness(),
   ]);
@@ -73,6 +73,18 @@ async function Night({ searchParams }: { searchParams: SearchParams }) {
           </span>
         )}
       </p>
+
+      {!user && (
+        <div className="card flex items-center justify-between gap-3">
+          <p className="text-[15px] font-semibold leading-snug">
+            Tap a star to follow a comedian. We email you when they are added
+            to a lineup.
+          </p>
+          <Link href="/login" className="btn-brand shrink-0">
+            Sign up
+          </Link>
+        </div>
+      )}
 
       <nav
         aria-label="Nights"
@@ -152,11 +164,15 @@ async function Night({ searchParams }: { searchParams: SearchParams }) {
                             </p>
                           )}
                         </div>
-                        <StarToggle
-                          comedianId={c.comedianId}
-                          name={c.name}
-                          starred={starredIds.has(c.comedianId)}
-                        />
+                        {user ? (
+                          <StarToggle
+                            comedianId={c.comedianId}
+                            name={c.name}
+                            starred={starredIds.has(c.comedianId)}
+                          />
+                        ) : (
+                          <StarSignUpLink comedianId={c.comedianId} name={c.name} />
+                        )}
                       </li>
                     );
                   })}

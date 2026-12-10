@@ -24,10 +24,10 @@ A star is the alert. There is no separate favourites list, alert list or setting
 
 | Path | Holds |
 |---|---|
-| `proxy.ts` | Route guard: signed-out visitors go to `/login` |
+| `proxy.ts` | Route guard: a signed-out visitor sees All lineups (`/` sends them there), gets a 401 on `/api/`, and goes to `/login` for anything else. The rule is `signedOutRoute` in `lib/access.ts` |
 | `app/login` | Sign-up and sign-in page |
 | `app/auth` | Auth server actions: `signUp`, `signIn`, `signOut` |
-| `app/(app)` | Signed-in pages: My shows (`/`), All lineups (`/lineups`). The layout mounts the chat panel (`components/chat-panel.tsx`) on both |
+| `app/(app)` | My shows (`/`, signed-in) and All lineups (`/lineups`, open to visitors). The layout mounts the chat panel (`components/chat-panel.tsx`) for signed-in users |
 | `app/api/ask` | The chat: checks the signed-in user, streams the answer as one JSON object per line |
 | `app/unfollow` | "Stop emails about X" page from the alert email; works without sign-in, checked by a signed code |
 | `app/api/ingest` | Protected refresh route |
@@ -101,6 +101,7 @@ curl -s -X POST "$APP_URL/api/ingest" -H "x-ingest-secret: $INGEST_SECRET"
 - The chat may draw a show card only for a show id that `search_shows` or `my_shows` returned in the same answer.
 - Stop-email links are signed with `INGEST_SECRET`; rotating it breaks links already sent.
 - A signed-out call to an `/api/` path gets a 401 from `proxy.ts`, not a redirect.
+- `/lineups` is the only page a visitor can open: it uses `getOptionalUser`; every other page and every server action uses `getCurrentUser`.
 - postgres.js with `prepare: false` on the pooled connection.
 - A deploy is reported as live only after a signed-in browser check: sign in on the live address with the test user in Playwright and read the All lineups tab's "Lineups updated" line. A curl of the routes alone is not enough.
 

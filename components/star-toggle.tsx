@@ -1,3 +1,4 @@
+import Link from "next/link";
 import {
   starComedianAction,
   unstarComedianAction,
@@ -30,6 +31,21 @@ export function StarToggle({
         ★
       </button>
     </form>
+  );
+}
+
+// The star a visitor without an account sees: it opens sign-up and remembers
+// who they wanted to follow.
+export function StarSignUpLink({ comedianId, name }: { comedianId: number; name: string }) {
+  return (
+    <Link
+      href={`/login?follow=${comedianId}`}
+      prefetch={false}
+      aria-label={`Follow ${name}`}
+      className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-2xl leading-none text-[#d8cbbd] hover:text-gold"
+    >
+      ★
+    </Link>
   );
 }
 

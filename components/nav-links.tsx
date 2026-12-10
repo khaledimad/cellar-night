@@ -13,7 +13,8 @@ function isActive(pathname: string | null, href: string) {
   return href === "/" ? pathname === "/" : pathname.startsWith(href);
 }
 
-function NavRow({ pathname }: { pathname: string | null }) {
+// A visitor without an account has no My shows yet: that tab opens sign-up.
+function NavRow({ pathname, visitor }: { pathname: string | null; visitor?: boolean }) {
   return (
     <nav aria-label="Pages" className="flex gap-2 pb-3 pt-2">
       {LINKS.map(({ href, label }) => {
@@ -21,7 +22,7 @@ function NavRow({ pathname }: { pathname: string | null }) {
         return (
           <Link
             key={href}
-            href={href}
+            href={visitor && href === "/" ? "/login" : href}
             aria-current={active ? "page" : undefined}
             className={`flex-1 rounded-full py-2.5 text-center text-[15px] font-bold transition-colors ${
               active ? "bg-ink text-white" : "bg-chip text-muted hover:text-ink"
@@ -35,8 +36,8 @@ function NavRow({ pathname }: { pathname: string | null }) {
   );
 }
 
-export function NavLinks() {
-  return <NavRow pathname={usePathname()} />;
+export function NavLinks({ visitor }: { visitor?: boolean }) {
+  return <NavRow pathname={usePathname()} visitor={visitor} />;
 }
 
 // Shown while the current page is not known yet: same links, none marked.

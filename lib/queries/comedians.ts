@@ -254,3 +254,13 @@ export async function getRegulars(
   }[];
   return rows.map((r) => ({ name: r.name, credits: r.credits, shows: r.shows, lastOn: r.last_on }));
 }
+
+// A comedian's billed name by id, or null. Placeholders are not people.
+export async function getComedianName(id: number): Promise<string | null> {
+  const [row] = await db
+    .select({ name: comedians.name })
+    .from(comedians)
+    .where(and(eq(comedians.id, id), notInArray(comedians.nameNorm, NOT_PEOPLE)))
+    .limit(1);
+  return row?.name ?? null;
+}
