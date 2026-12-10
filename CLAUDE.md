@@ -93,7 +93,7 @@ curl -s -X POST "$APP_URL/api/ingest" -H "x-ingest-secret: $INGEST_SECRET"
 - `cacheComponents` is on: anything reading cookies, the database or search params sits under `Suspense`. Do not use `export const dynamic`.
 - `cookies()` is async.
 - A local copy pointed at the live database runs with `REFRESH_ON_VISIT=off` so that opening a page never starts a refresh or sends email.
-- Every server action checks the signed-in user on the server.
+- Every server action checks the signed-in user on the server, except the auth actions and the stop-email action (checked by its signed code).
 - Tables are never read from the browser; nothing uses the Supabase data API.
 - Ingest upserts, and removes an appearance only when the show's lineup came back with names and no longer lists that comedian; a second run with no feed change adds and removes 0 rows.
 - Name matching goes through `normalizeName`; no fuzzy matching.
@@ -101,9 +101,9 @@ curl -s -X POST "$APP_URL/api/ingest" -H "x-ingest-secret: $INGEST_SECRET"
 - The chat may draw a show card only for a show id that `search_shows` or `my_shows` returned in the same answer.
 - Stop-email links are signed with `INGEST_SECRET`; rotating it breaks links already sent.
 - A signed-out call to an `/api/` path gets a 401 from `proxy.ts`, not a redirect.
-- `/lineups` is the only page a visitor can open: it uses `getOptionalUser`; every other page and every server action uses `getCurrentUser`.
+- `/lineups` is the only page a visitor can open: it uses `getOptionalUser`; every other page uses `getCurrentUser`, and so does every server action except sign-in, sign-up, sign-out and the signed stop-email action. A visitor's page view never starts a refresh.
 - postgres.js with `prepare: false` on the pooled connection.
-- A deploy is reported as live only after a signed-in browser check: sign in on the live address with the test user in Playwright and read the All lineups tab's "Lineups updated" line. A curl of the routes alone is not enough.
+- A deploy is reported as live only after a signed-in browser check: sign in on the live address with the test user in Playwright and read the All lineups tab's "Lineups updated" line. A curl of the routes alone is not enough. Then signed out: open `/`, confirm it lands on All lineups and that a star there links to `/login?follow=<id>`.
 
 ## Env vars (names only)
 

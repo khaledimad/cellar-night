@@ -30,6 +30,11 @@ async function Nav() {
   return <NavLinks visitor={!(await getOptionalUser())} />;
 }
 
+// Only a signed-in visit can start a refresh; the timer covers everyone else.
+async function RefreshForUser() {
+  return (await getOptionalUser()) ? <RefreshOnVisit /> : null;
+}
+
 // The chat needs an account, so visitors do not get the button.
 async function ChatForUser() {
   return (await getOptionalUser()) ? <ChatPanel /> : null;
@@ -58,7 +63,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         <ChatForUser />
       </Suspense>
       <Suspense fallback={null}>
-        <RefreshOnVisit />
+        <RefreshForUser />
       </Suspense>
     </div>
   );

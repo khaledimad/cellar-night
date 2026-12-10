@@ -30,7 +30,15 @@ export default function LoginPage({ searchParams }: { searchParams: SearchParams
           The lineup changes every day. We check it so you do not have to.
         </p>
       </div>
-      <Suspense fallback={<LoginForm />}>
+      {/* The placeholder takes no typing, so nothing typed is lost when the
+          real form arrives knowing who the visitor wanted to follow. */}
+      <Suspense
+        fallback={
+          <section aria-busy="true" className="card min-h-[340px] w-full p-5 text-sm text-muted">
+            Loading
+          </section>
+        }
+      >
         <FormWithFollow searchParams={searchParams} />
       </Suspense>
       <Link href="/lineups" className="text-center text-sm font-semibold text-brand underline underline-offset-2">
