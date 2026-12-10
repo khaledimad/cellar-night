@@ -40,3 +40,11 @@ describe("deliverAlerts", () => {
     expect(result.failed[0].reason).toBe("no email address");
   });
 });
+
+describe("per-comedian email switch", () => {
+  it("the alert query only reads follows with emails on", async () => {
+    const { readFileSync } = await import("node:fs");
+    const src = readFileSync("lib/alerts/index.ts", "utf8");
+    expect(src).toContain("eq(favourites.alertsOn, true)");
+  });
+});

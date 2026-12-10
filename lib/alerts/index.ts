@@ -275,6 +275,7 @@ export async function sendAlerts(
           isNew,
           sql`(${appearances.firstSeenAt} > ${favourites.createdAt} and ${appearances.firstSeenAt} > now() - interval '48 hours')`,
         ),
+        eq(favourites.alertsOn, true),
         sql`${shows.startsAt} > now()`,
         sql`not exists (
           select 1 from ${alertsSent} a
