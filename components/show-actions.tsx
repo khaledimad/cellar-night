@@ -10,21 +10,19 @@ export function SeatText({
   booked: number | null;
 }) {
   const status = seatStatus({ capacity, booked });
-  if (status.kind === "unknown") return null;
+  if (status.kind === "unknown") return <span />;
   return (
     <span
-      className={
-        status.kind === "full"
-          ? "text-red-600 dark:text-red-400"
-          : "text-zinc-600 dark:text-zinc-400"
-      }
+      className={`text-sm font-semibold ${
+        status.kind === "full" ? "text-brand" : "text-good"
+      }`}
     >
       {status.label}
     </span>
   );
 }
 
-// Book link, or standby details for a sold-out show.
+// Book button, or standby details for a sold-out show.
 export function BookLink({
   showDate,
   showTime,
@@ -42,7 +40,7 @@ export function BookLink({
       href={bookingUrl(showDate, showTime)}
       target="_blank"
       rel="noopener noreferrer"
-      className="font-medium text-blue-700 underline dark:text-blue-400"
+      className={`shrink-0 ${full ? "btn-ghost" : "btn-brand"}`}
     >
       {full ? "Standby details" : "Book"}
     </a>

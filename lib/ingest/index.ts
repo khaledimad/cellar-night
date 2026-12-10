@@ -1,4 +1,4 @@
-import { eq, sql } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import {
   appearances,
@@ -7,9 +7,14 @@ import {
   rooms,
   shows,
 } from "@/lib/db/schema";
-import { normalizeName } from "@/lib/names";
+import {
+  droppedComedianIds,
+  isPlaceholderName,
+  normalizeName,
+} from "@/lib/names";
 import { sendAlerts } from "@/lib/alerts";
 import { cleanRoomName, fetchDate, parseShows, type ParsedShow } from "./feed";
+import { planStaleShows } from "./stale";
 
 export type IngestResult = {
   datesFetched: number;
@@ -45,6 +50,7 @@ function datesAhead(daysAhead: number): string[] {
 // Writes one date's shows. Returns the ids of appearances that did not exist.
 async function saveShows(parsed: ParsedShow[]): Promise<number[]> {
   const added: number[] = [];
+  const savedIds: number[] = [];
 
   for (const show of parsed) {
     const roomName = cleanRoomName(show.roomRaw);
@@ -75,11 +81,13 @@ async function saveShows(parsed: ParsedShow[]): Promise<number[]> {
         },
       })
       .returning({ id: shows.id });
+    savedIds.push(saved.id);
 
     const seen = new Set<string>();
+    const listedIds: number[] = [];
     for (const c of show.comedians) {
       const nameNorm = normalizeName(c.name);
-      if (!nameNorm || seen.has(nameNorm)) continue;
+      if (!nameNorm || seen.has(nameNorm) || isPlaceholderName(nameNorm)) continue;
       seen.add(nameNorm);
 
       const [comedian] = await db
@@ -101,6 +109,7 @@ async function saveShows(parsed: ParsedShow[]): Promise<number[]> {
           },
         })
         .returning({ id: comedians.id });
+      listedIds.push(comedian.id);
 
       const inserted = await db
         .insert(appearances)
@@ -115,9 +124,61 @@ async function saveShows(parsed: ParsedShow[]): Promise<number[]> {
         .returning({ id: appearances.id });
       for (const row of inserted) added.push(row.id);
     }
+
+    // Take off anyone the lineup no longer lists (dropped, or a placeholder
+    // saved by an earlier version).
+    const stored = await db
+      .select({ comedianId: appearances.comedianId })
+      .from(appearances)
+      .where(eq(appearances.showId, saved.id));
+    const dropped = droppedComedianIds(
+      stored.map((r) => r.comedianId),
+      listedIds,
+    );
+    if (dropped.length > 0) {
+      await db
+        .delete(appearances)
+        .where(
+          and(
+            eq(appearances.showId, saved.id),
+            inArray(appearances.comedianId, dropped),
+          ),
+        );
+    }
   }
 
+  if (parsed.length > 0) await removeStaleShows(parsed[0].showDate, savedIds);
   return added;
+}
+
+// Removes upcoming shows stored for a date that the page no longer lists. A
+// respelled room's old copy hands its sent-alert records to the listed show
+// first, so nobody is emailed about the same show twice.
+async function removeStaleShows(showDate: string, listedIds: number[]): Promise<void> {
+  const rows = await db
+    .select({
+      id: shows.id,
+      showTime: shows.showTime,
+      comedianId: appearances.comedianId,
+    })
+    .from(shows)
+    .leftJoin(appearances, eq(appearances.showId, shows.id))
+    .where(and(eq(shows.showDate, showDate), sql`${shows.startsAt} > now()`));
+  const byId = new Map<number, { id: number; showTime: string; comedianIds: number[] }>();
+  for (const r of rows) {
+    const s = byId.get(r.id) ?? { id: r.id, showTime: r.showTime, comedianIds: [] };
+    if (r.comedianId !== null) s.comedianIds.push(r.comedianId);
+    byId.set(r.id, s);
+  }
+  for (const { id, twinId } of planStaleShows([...byId.values()], listedIds)) {
+    if (twinId !== null) {
+      await db.execute(sql`
+        insert into alerts_sent (user_id, show_id, comedian_id, sent_at)
+        select user_id, ${twinId}, comedian_id, sent_at from alerts_sent where show_id = ${id}
+        on conflict do nothing`);
+    }
+    await db.delete(shows).where(eq(shows.id, id));
+  }
 }
 
 // Loads every upcoming date the feed holds, then emails starred-comedian alerts.

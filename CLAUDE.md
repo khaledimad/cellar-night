@@ -27,7 +27,7 @@ A star is the alert. There is no separate favourites list, alert list or setting
 | `proxy.ts` | Route guard: signed-out visitors go to `/login` |
 | `app/login` | Sign-up and sign-in page |
 | `app/auth` | Auth server actions: `signUp`, `signIn`, `signOut` |
-| `app/(app)` | Signed-in pages: My Comedians (`/`), Lineups (`/tonight`), Ask the Cellar (`/ask`) |
+| `app/(app)` | Signed-in pages: My shows (`/`), All lineups (`/lineups`), Ask the Cellar (`/ask`, opened from the corner button) |
 | `app/api/ingest` | Protected refresh route |
 | `app/actions` | Server actions for starring and for the chat |
 | `components` | UI parts |
@@ -87,12 +87,13 @@ curl -s -X POST "$APP_URL/api/ingest" -H "x-ingest-secret: $INGEST_SECRET"
 - `proxy.ts` exporting `proxy`, not `middleware.ts`.
 - `cacheComponents` is on: anything reading cookies, the database or search params sits under `Suspense`. Do not use `export const dynamic`.
 - `cookies()` is async.
+- A local copy pointed at the live database runs with `REFRESH_ON_VISIT=off` so that opening a page never starts a refresh or sends email.
 - Every server action checks the signed-in user on the server.
 - Tables are never read from the browser; nothing uses the Supabase data API.
-- Ingest uses upserts only; a second run with no feed change adds 0 rows.
+- Ingest upserts, and removes an appearance only when the show's lineup came back with names and no longer lists that comedian; a second run with no feed change adds and removes 0 rows.
 - Name matching goes through `normalizeName`; no fuzzy matching.
 - postgres.js with `prepare: false` on the pooled connection.
-- A deploy is reported as live only after a signed-in browser check: sign in on the live address with the test user in Playwright and read the Lineups tab's "Lineups updated" line. A curl of the routes alone is not enough.
+- A deploy is reported as live only after a signed-in browser check: sign in on the live address with the test user in Playwright and read the All lineups tab's "Lineups updated" line. A curl of the routes alone is not enough.
 
 ## Env vars (names only)
 

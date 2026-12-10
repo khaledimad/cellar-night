@@ -1,9 +1,66 @@
-import { and, asc, desc, eq, gt, lt, ne, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gt, lt, notInArray, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { appearances, comedians, shows } from "@/lib/db/schema";
 import { normalizeName } from "@/lib/names";
 
+const NOT_PEOPLE = [
+  "super secret pop up",
+  "more to be announced",
+  "to be announced",
+  "more tba",
+  "tba",
+  "tbd",
+];
+
 export type ComedianOption = { id: number; name: string; nameNorm: string };
+
+export type SearchOption = ComedianOption & {
+  headshotUrl: string | null;
+  description: string | null;
+  upcoming: number;
+};
+
+// The search list: every comedian who has been on a lineup, plus anyone this
+// user follows, each with photo, credits and a count of upcoming shows.
+// Comedians with upcoming shows come first, then alphabetical.
+export async function getSearchOptions(userId: string): Promise<SearchOption[]> {
+  // Written with the table name spelled out: inside a sub-query a bare "id"
+  // would be ambiguous.
+  const upcoming = sql<number>`(
+    select count(*)::int from appearances a
+    join shows s on s.id = a.show_id
+    where a.comedian_id = "comedians"."id" and s.starts_at > now()
+  )`;
+  return db
+    .select({
+      id: comedians.id,
+      name: comedians.name,
+      nameNorm: comedians.nameNorm,
+      headshotUrl: comedians.headshotUrl,
+      description: comedians.description,
+      upcoming,
+    })
+    .from(comedians)
+    .where(
+      and(
+        notInArray(comedians.nameNorm, NOT_PEOPLE),
+        sql`(
+          exists (select 1 from appearances a where a.comedian_id = "comedians"."id")
+          or exists (
+            select 1 from favourites f
+            where f.comedian_id = "comedians"."id" and f.user_id = ${userId}::uuid
+          )
+        )`,
+      ),
+    )
+    .orderBy(sql`(${upcoming} > 0) desc`, asc(comedians.name));
+}
+
+export type TopComedian = ComedianOption & {
+  headshotUrl: string | null;
+  description: string | null;
+  shows: number;
+};
 
 // Comedians whose cleaned name contains the typed text, at most 8.
 export async function searchComedians(text: string): Promise<ComedianOption[]> {
@@ -37,7 +94,7 @@ export async function getAllComedians(): Promise<ComedianOption[]> {
 }
 
 // The 10 comedians on the most shows in the next 7 days.
-export async function getTopComedians(): Promise<ComedianOption[]> {
+export async function getTopComedians(): Promise<TopComedian[]> {
   const now = new Date();
   const weekOut = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000);
   const rows = await db
@@ -45,6 +102,8 @@ export async function getTopComedians(): Promise<ComedianOption[]> {
       id: comedians.id,
       name: comedians.name,
       nameNorm: comedians.nameNorm,
+      headshotUrl: comedians.headshotUrl,
+      description: comedians.description,
       shows: sql<number>`count(*)::int`,
     })
     .from(appearances)
@@ -54,11 +113,11 @@ export async function getTopComedians(): Promise<ComedianOption[]> {
       and(
         gt(shows.startsAt, now),
         lt(shows.startsAt, weekOut),
-        ne(comedians.nameNorm, "super secret pop up"),
+        notInArray(comedians.nameNorm, NOT_PEOPLE),
       ),
     )
-    .groupBy(comedians.id, comedians.name, comedians.nameNorm)
+    .groupBy(comedians.id)
     .orderBy(desc(sql`count(*)`), asc(comedians.name))
-    .limit(10);
-  return rows.map(({ id, name, nameNorm }) => ({ id, name, nameNorm }));
+    .limit(8);
+  return rows;
 }

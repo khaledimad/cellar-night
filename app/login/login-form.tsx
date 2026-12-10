@@ -45,8 +45,8 @@ export function LoginForm() {
   }
 
   return (
-    <section className="flex w-full flex-col gap-4 rounded-lg border border-line bg-panel/70 p-5">
-      <h2 className="font-display text-2xl uppercase tracking-wider text-chalk">
+    <section className="card flex w-full flex-col gap-4 p-5">
+      <h2 className="text-xl font-extrabold">
         {copy.heading}
       </h2>
       <form
@@ -54,7 +54,7 @@ export function LoginForm() {
         onSubmit={() => setErrorCleared(false)}
         className="flex w-full flex-col gap-3"
       >
-        <label className="flex flex-col gap-1 text-sm text-dim">
+        <label className="flex flex-col gap-1 text-sm text-muted">
           Email
           <input
             name="email"
@@ -63,10 +63,10 @@ export function LoginForm() {
             autoComplete="email"
             value={email}
             onChange={(event) => setEmail(event.target.value)}
-            className="rounded border border-line px-3 py-2 text-base"
+            className="rounded-xl border border-line bg-card px-3 py-2.5 text-base text-ink"
           />
         </label>
-        <label className="flex flex-col gap-1 text-sm text-dim">
+        <label className="flex flex-col gap-1 text-sm text-muted">
           Password
           <input
             key={mode}
@@ -75,32 +75,32 @@ export function LoginForm() {
             required
             minLength={6}
             autoComplete={mode === "signin" ? "current-password" : "new-password"}
-            className="rounded border border-line px-3 py-2 text-base"
+            className="rounded-xl border border-line bg-card px-3 py-2.5 text-base text-ink"
           />
           {mode === "signup" ? (
             <span className="text-xs">At least 6 characters.</span>
           ) : null}
         </label>
         {error ? (
-          <p role="alert" className="text-sm text-red-600">
+          <p role="alert" className="text-sm text-brand">
             {error}
           </p>
         ) : null}
         <button
           type="submit"
           disabled={busy}
-          className="mt-1 rounded bg-neon px-4 py-2.5 font-semibold text-ink transition hover:brightness-110 disabled:opacity-50"
+          className="btn-brand mt-1 py-3 disabled:opacity-50"
         >
           {busy ? copy.busy : copy.button}
         </button>
       </form>
-      <p className="text-sm text-dim">
+      <p className="text-sm text-muted">
         {copy.prompt}{" "}
         <button
           type="button"
           onClick={switchMode}
           disabled={busy}
-          className="font-medium text-neon underline underline-offset-2"
+          className="font-semibold text-brand underline underline-offset-2"
         >
           {copy.switchTo}
         </button>

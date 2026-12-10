@@ -6,11 +6,21 @@ import {
   listAllComediansAction,
   starComedianAction,
 } from "@/app/actions/favourites";
+import { Avatar } from "@/components/avatar";
+import { tidyCredits } from "@/components/format";
+import { normalizeName } from "@/lib/names";
 
-type Option = { id: number; name: string; nameNorm: string };
+type Option = {
+  id: number;
+  name: string;
+  nameNorm: string;
+  headshotUrl: string | null;
+  description: string | null;
+  upcoming: number;
+};
 
 const SECRET_NAME = "Super Secret Pop Up";
-const SECRET_NORM = "super secret pop up";
+const MAX_ROWS = 40;
 
 export function ComedianSearch({
   starredIds,
@@ -23,6 +33,8 @@ export function ComedianSearch({
   const [open, setOpen] = useState(false);
   const [all, setAll] = useState<Option[] | null>(null);
   const [notice, setNotice] = useState("");
+  // The comedian the notice is about; it goes away if they are unfollowed.
+  const [noticeId, setNoticeId] = useState<number | null>(null);
   const [pending, startTransition] = useTransition();
   const box = useRef<HTMLDivElement>(null);
   const typed = text.trim();
@@ -49,14 +61,14 @@ export function ComedianSearch({
       ? null
       : all.filter(
           (o) =>
-            o.nameNorm !== SECRET_NORM &&
-            (!lowered ||
-              o.name.toLowerCase().includes(lowered) ||
-              o.nameNorm.includes(lowered)),
+            !lowered ||
+            o.name.toLowerCase().includes(lowered) ||
+            o.nameNorm.includes(lowered),
         );
 
-  function done(message: string) {
+  function done(message: string, id: number | null = null) {
     setNotice(message);
+    setNoticeId(id);
     setText("");
     setOpen(false);
   }
@@ -64,7 +76,7 @@ export function ComedianSearch({
   function star(option: Option) {
     startTransition(async () => {
       await starComedianAction(option.id);
-      done(`Following ${option.name}.`);
+      done(`Following ${option.name}. We will email you when they are added.`, option.id);
     });
   }
 
@@ -74,37 +86,64 @@ export function ComedianSearch({
       done(
         r.upcomingShowCount > 0
           ? `Following ${label}. ${r.upcomingShowCount} upcoming shows.`
-          : `Following ${label}. Not on an upcoming lineup yet.`,
+          : `Following ${label}. We will email you when they are billed.`,
       );
     });
   }
 
   const starred = new Set(starredIds);
-  const item =
-    "flex w-full items-center justify-between px-3 py-2 text-left text-sm hover:bg-zinc-100 disabled:opacity-60 dark:hover:bg-zinc-800";
+  const showNotice = notice && (noticeId === null || starred.has(noticeId));
+  const typedNorm = normalizeName(typed);
+  const exactMatch =
+    results !== null && results.some((o) => o.nameNorm === typedNorm);
+  const row =
+    "flex w-full items-center gap-3 px-3 py-2.5 text-left hover:bg-page disabled:opacity-70";
+
+  function pill(on: boolean) {
+    return (
+      <span
+        className={`shrink-0 rounded-full border-[1.5px] border-brand px-3 py-1.5 text-[13px] font-bold ${
+          on ? "bg-brand text-white" : "bg-card text-brand"
+        }`}
+      >
+        {on ? "★ Following" : "☆ Follow"}
+      </span>
+    );
+  }
 
   function renderOption(o: Option) {
     const on = starred.has(o.id);
+    const credits = tidyCredits(o.description);
     return (
       <li key={o.id}>
         <button
           type="button"
           disabled={on || pending}
           onClick={() => star(o)}
-          className={item}
+          className={row}
         >
-          <span>{o.name}</span>
-          <span className="text-xs text-zinc-500">{on ? "Following" : "☆ Follow"}</span>
+          <Avatar name={o.name} src={o.headshotUrl} />
+          <span className="min-w-0 flex-1">
+            <span className="block text-[15px] font-bold">{o.name}</span>
+            {credits && (
+              <span className="block truncate text-[13px] text-muted">
+                {credits}
+              </span>
+            )}
+            {o.upcoming > 0 && (
+              <span className="block text-xs font-bold text-good">
+                On {o.upcoming} upcoming {o.upcoming === 1 ? "show" : "shows"}
+              </span>
+            )}
+          </span>
+          {pill(on)}
         </button>
       </li>
     );
   }
 
   return (
-    <div
-      ref={box}
-      className="relative"
-    >
+    <div ref={box} className="relative">
       <label htmlFor="comedian-search" className="sr-only">
         Search comedians
       </label>
@@ -112,7 +151,9 @@ export function ComedianSearch({
         id="comedian-search"
         type="text"
         autoComplete="off"
-        placeholder="Search comedians to follow"
+        placeholder={
+          all ? `Search ${all.length} comedians` : "Search comedians to follow"
+        }
         value={text}
         onFocus={() => {
           setOpen(true);
@@ -123,47 +164,60 @@ export function ComedianSearch({
           setNotice("");
           setOpen(true);
         }}
-        className="w-full rounded border border-zinc-300 bg-transparent px-3 py-2 dark:border-zinc-700"
+        className="w-full rounded-2xl border-2 border-ink bg-card px-4 py-3.5 text-base"
       />
-      <p aria-live="polite" className="mt-1 min-h-5 text-sm text-zinc-600 dark:text-zinc-400">
-        {notice}
-      </p>
+      {showNotice && (
+        <p aria-live="polite" className="mt-2 text-sm font-semibold text-good">
+          {notice}
+        </p>
+      )}
       {open && (
-        <ul className="absolute z-10 mt-1 max-h-[60vh] w-full overflow-auto rounded border border-zinc-300 bg-white shadow-lg dark:border-zinc-700 dark:bg-zinc-900">
-          <li className="px-3 py-2 text-xs text-zinc-500">
-            Everyone on a posted lineup. Not here? Type the name and follow them
-            anyway.
-          </li>
-          {!typed && (
-            <>
-              <li>
-                <button
-                  type="button"
-                  disabled={secretStarred || pending}
-                  onClick={() => follow(SECRET_NAME, "secret pop-up shows")}
-                  className={item}
-                >
-                  <span>Secret pop-up shows</span>
-                  <span className="text-xs text-zinc-500">
-                    {secretStarred ? "Following" : "☆ Follow"}
-                  </span>
-                </button>
-              </li>
-            </>
-          )}
+        <ul className="absolute z-10 mt-2 max-h-[62vh] w-full divide-y divide-line overflow-auto rounded-2xl border border-line bg-card shadow-xl shadow-black/10">
           {results === null && (
-            <li className="px-3 py-2 text-sm text-zinc-500">Loading</li>
+            <li className="px-3 py-3 text-sm text-muted">Loading</li>
           )}
-          {results !== null && results.map(renderOption)}
-          {typed && results !== null && results.length === 0 && (
+          {results !== null && results.slice(0, MAX_ROWS).map(renderOption)}
+          {results !== null && results.length > MAX_ROWS && (
+            <li className="px-3 py-3 text-sm text-muted">
+              {results.length - MAX_ROWS} more. Type a name to narrow the list.
+            </li>
+          )}
+          {!typed && results !== null && (
+            <li>
+              <button
+                type="button"
+                disabled={secretStarred || pending}
+                onClick={() => follow(SECRET_NAME, "secret pop-up shows")}
+                className={row}
+              >
+                <span
+                  aria-hidden
+                  className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-ink text-lg text-white"
+                >
+                  ?
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-[15px] font-bold">
+                    Secret pop-up shows
+                  </span>
+                  <span className="block text-[13px] text-muted">
+                    Unannounced guests. Hear when one is posted.
+                  </span>
+                </span>
+                {pill(secretStarred)}
+              </button>
+            </li>
+          )}
+          {typed && results !== null && !exactMatch && (
             <li>
               <button
                 type="button"
                 disabled={pending}
                 onClick={() => follow(typed, typed)}
-                className={item}
+                className={`${row} text-sm text-muted`}
               >
-                <span>Follow &ldquo;{typed}&rdquo; anyway</span>
+                Not here? Follow &ldquo;{typed}&rdquo; anyway and we will email
+                you if they are ever billed.
               </button>
             </li>
           )}

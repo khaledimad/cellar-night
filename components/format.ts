@@ -30,3 +30,42 @@ export function minutesAgoLabel(then: Date, now: Date = new Date()): string {
   const days = Math.floor(hours / 24);
   return days === 1 ? "1 day ago" : `${days} days ago`;
 }
+
+const KEEP_UPPER = new Set([
+  "HBO", "NBC", "CBS", "ABC", "MTV", "BET", "NPR", "BBC", "TBS", "FX", "TV",
+  "NY", "NYC", "LA", "UK", "US", "USA", "XM", "SNL", "LOL", "AGT", "ESPN",
+  "CK", "II", "III",
+]);
+const SMALL = new Set(["a", "an", "and", "at", "for", "in", "of", "on", "the", "to", "with"]);
+
+// The club bills credits in capitals: "FROM THE TONIGHT SHOW, HBO". This
+// returns "The Tonight Show, HBO". Text that is not in capitals is left alone.
+export function tidyCredits(raw: string | null): string {
+  const text = (raw ?? "").replace(/\s+/g, " ").trim();
+  if (!text) return "";
+  const letters = text.replace(/[^A-Za-z]/g, "");
+  const upper = letters.replace(/[^A-Z]/g, "").length;
+  if (letters.length === 0 || upper / letters.length < 0.7) return text;
+  const words = text.replace(/^FROM\s+/i, "").split(" ");
+  return words
+    .map((word, i) => {
+      const lower = word.toLowerCase();
+      // "MTV'S" keeps the network in capitals and the 's small.
+      const owned = word.match(/^(.+?)(['’]S)([^A-Za-z]*)$/i);
+      const stem = owned ? owned[1] : word;
+      const bare = stem.replace(/[^A-Za-z]/g, "");
+      if (KEEP_UPPER.has(bare.toUpperCase())) {
+        return owned
+          ? stem.toUpperCase() + owned[2].toLowerCase() + owned[3]
+          : word.toUpperCase();
+      }
+      if (i > 0 && SMALL.has(bare.toLowerCase()) && !words[i - 1].endsWith(",")) return lower;
+      return lower.replace(/[a-z]/, (c) => c.toUpperCase());
+    })
+    .join(" ");
+}
+
+// "Tonight" for today's date in New York, otherwise "Sun, Nov 15".
+export function formatShowDay(date: string, today: string): string {
+  return date === today ? "Tonight" : formatShowDate(date);
+}

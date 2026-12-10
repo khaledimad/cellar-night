@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { formatDayChip, minutesAgoLabel } from "@/components/format";
+import { Avatar } from "@/components/avatar";
+import { formatDayChip, minutesAgoLabel, tidyCredits } from "@/components/format";
 import { ListHideSwitch } from "@/components/list-hide-switch";
 import { getCurrentUser } from "@/components/session";
 import { BookLink, SeatText } from "@/components/show-actions";
@@ -13,15 +14,17 @@ import { getLastRefresh, getNight } from "@/lib/queries/shows";
 
 type SearchParams = Promise<{ [key: string]: string | string[] | undefined }>;
 
-export default function TonightPage({
+export default function LineupsPage({
   searchParams,
 }: {
   searchParams: SearchParams;
 }) {
   return (
-    <div className="flex flex-col gap-4">
-      <h1 className="text-2xl font-semibold">Lineups</h1>
-      <Suspense fallback={<p className="text-sm text-zinc-500">Loading</p>}>
+    <div className="flex flex-col gap-3">
+      <h1 className="text-[26px] font-extrabold leading-tight tracking-tight">
+        All lineups
+      </h1>
+      <Suspense fallback={<p className="text-sm text-muted">Loading</p>}>
         <Night searchParams={searchParams} />
       </Suspense>
     </div>
@@ -35,7 +38,7 @@ function one(value: string | string[] | undefined): string | undefined {
 function nightHref(date: string, hide: boolean): string {
   const params = new URLSearchParams({ date });
   if (hide) params.set("hide", "1");
-  return `/tonight?${params.toString()}`;
+  return `/lineups?${params.toString()}`;
 }
 
 async function Night({ searchParams }: { searchParams: SearchParams }) {
@@ -60,18 +63,21 @@ async function Night({ searchParams }: { searchParams: SearchParams }) {
 
   return (
     <>
-      <p className="text-sm text-zinc-600 dark:text-zinc-400">
+      <p className="-mt-2 text-sm text-muted">
         {refreshed
           ? `Lineups updated ${minutesAgoLabel(refreshed)}`
           : "No lineups loaded yet"}
         {refreshed && freshness.stale && (
-          <span className="ml-2 font-medium text-amber-700 dark:text-amber-400">
+          <span className="ml-2 font-semibold text-brand">
             Lineups may be out of date
           </span>
         )}
       </p>
 
-      <nav aria-label="Nights" className="flex gap-1 overflow-x-auto pb-1">
+      <nav
+        aria-label="Nights"
+        className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 py-1"
+      >
         {dates.map((d) => {
           const chip = formatDayChip(d);
           const selected = d === date;
@@ -80,14 +86,18 @@ async function Night({ searchParams }: { searchParams: SearchParams }) {
               key={d}
               href={nightHref(d, hide)}
               aria-current={selected ? "date" : undefined}
-              className={`flex min-w-10 flex-1 flex-col items-center rounded border px-1 py-1 text-sm sm:min-w-12 sm:flex-none sm:px-2 ${
+              className={`flex w-[54px] shrink-0 flex-col items-center rounded-2xl border py-2 text-[13px] ${
                 selected
-                  ? "border-zinc-900 bg-zinc-900 text-white dark:border-zinc-100 dark:bg-zinc-100 dark:text-zinc-900"
-                  : "border-zinc-300 dark:border-zinc-700"
+                  ? "border-brand bg-brand text-white"
+                  : "border-line bg-card text-muted"
               }`}
             >
               <span>{chip.weekday}</span>
-              <span className="font-medium">{chip.day}</span>
+              <span
+                className={`text-lg font-bold leading-tight ${selected ? "" : "text-ink"}`}
+              >
+                {chip.day}
+              </span>
             </Link>
           );
         })}
@@ -98,7 +108,7 @@ async function Night({ searchParams }: { searchParams: SearchParams }) {
       )}
 
       {visible.length === 0 ? (
-        <p className="text-zinc-600 dark:text-zinc-400">
+        <p className="card text-sm text-muted">
           {night.length > 0
             ? "Every show this night is sold out."
             : refreshed
@@ -106,14 +116,14 @@ async function Night({ searchParams }: { searchParams: SearchParams }) {
               : "No lineups loaded yet"}
         </p>
       ) : (
-        <ul className="flex flex-col divide-y divide-zinc-200 dark:divide-zinc-800">
+        <ul className="flex flex-col gap-3">
           {visible.map((s) => (
-            <li key={s.id} className="flex flex-col gap-1 py-3">
-              <div className="flex flex-wrap items-baseline gap-x-2">
-                <span className="font-medium">{s.showTime}</span>
-                <span className="text-sm">{s.room}</span>
+            <li key={s.id} className="card flex flex-col gap-2">
+              <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+                <span className="text-[17px] font-bold">{s.showTime}</span>
+                <span className="text-sm text-muted">{s.room}</span>
               </div>
-              <div className="flex flex-wrap items-center gap-x-3 text-sm">
+              <div className="flex items-center justify-between gap-3">
                 <SeatText capacity={s.capacity} booked={s.booked} />
                 <BookLink
                   showDate={s.showDate}
@@ -123,35 +133,29 @@ async function Night({ searchParams }: { searchParams: SearchParams }) {
                 />
               </div>
               {s.lineup.length > 0 && (
-                <details className="text-sm">
-                  <summary className="cursor-pointer text-zinc-600 dark:text-zinc-400">
-                    Lineup ({s.lineup.length})
-                  </summary>
-                  <ul className="mt-1 flex flex-col">
-                    {s.lineup.map((c) => (
-                      <li
-                        key={c.comedianId}
-                        className="flex items-start justify-between gap-3 py-0.5"
-                      >
-                        {c.description ? (
-                          <details className="min-w-0">
-                            <summary className="cursor-pointer">{c.name}</summary>
-                            <p className="mb-1 mt-0.5 text-zinc-600">
-                              {c.description}
+                <ul className="flex flex-col divide-y divide-line">
+                  {s.lineup.map((c) => {
+                    const credits = tidyCredits(c.description);
+                    return (
+                      <li key={c.comedianId} className="flex items-center gap-3 py-2">
+                        <Avatar name={c.name} src={c.headshotUrl} />
+                        <div className="min-w-0 flex-1">
+                          <p className="text-[15px] font-bold">{c.name}</p>
+                          {credits && (
+                            <p className="line-clamp-2 text-[13px] text-muted">
+                              {credits}
                             </p>
-                          </details>
-                        ) : (
-                          <span>{c.name}</span>
-                        )}
+                          )}
+                        </div>
                         <StarToggle
                           comedianId={c.comedianId}
                           name={c.name}
                           starred={starredIds.has(c.comedianId)}
                         />
                       </li>
-                    ))}
-                  </ul>
-                </details>
+                    );
+                  })}
+                </ul>
               )}
             </li>
           ))}
