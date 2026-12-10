@@ -1,5 +1,5 @@
 // The app's own mark: a stage microphone tilted on its stand. app/icon.svg is
-// the same drawing on a red tile. tone "light" is for the dark header.
+// the same drawing in white on a black tile. tone "light" is for the dark header.
 export function MicMark({
   size = 30,
   tone = "dark",

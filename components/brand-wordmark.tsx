@@ -7,7 +7,7 @@ export function BrandWordmark() {
     <Link
       href="/"
       aria-label="Who's at the Cellar, home"
-      className="flex items-center gap-2 font-marker text-[21px] leading-none text-white"
+      className="flex items-center gap-2 whitespace-nowrap font-marker text-[17px] leading-none text-white min-[380px]:text-[21px]"
     >
       <MicMark tone="light" />
       <span>

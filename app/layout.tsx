@@ -30,7 +30,7 @@ export const metadata: Metadata = {
   title: "Who's at the Cellar",
   description:
     "Follow your favourite comedians and get an email when they are added to a Comedy Cellar lineup.",
-  appleWebApp: { title: "Cellar", statusBarStyle: "default" },
+  appleWebApp: { title: "Cellar", statusBarStyle: "black" },
 };
 
 export const viewport: Viewport = {
