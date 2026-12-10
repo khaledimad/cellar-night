@@ -4,7 +4,7 @@ vi.mock("@/lib/db", () => ({ db: {} }));
 vi.mock("@/lib/ops/notify", () => ({ notifyOwner: vi.fn() }));
 
 import { renderAlertEmail, type AlertItem } from "@/lib/alerts";
-import { dailyDue } from "@/lib/alerts/daily";
+import { dailyDue, dailySendsNow } from "@/lib/alerts/daily";
 import { stopCode, stopCodeIsValid, stopUrl } from "@/lib/alerts/links";
 import { bookingUrl } from "@/lib/booking";
 
@@ -65,6 +65,30 @@ describe("renderAlertEmail", () => {
     );
   });
 
+  it("draws a card without a seats line when seat counts have not loaded", () => {
+    const html = renderAlertEmail([item({ capacity: null, booked: null })]).html;
+    expect(html).not.toContain("seats left");
+    expect(html).toContain(">Reserve<");
+  });
+
+  it("escapes a name with special characters", () => {
+    const html = renderAlertEmail([item({ comedianName: 'Tom & "Jerry" <b>' })]).html;
+    expect(html).toContain("Tom &amp; &quot;Jerry&quot; &lt;b&gt;");
+    expect(html).not.toContain("<b>");
+  });
+
+  it("names three comedians, then counts the rest", () => {
+    const four = ["A One", "B Two", "C Three", "D Four"].map((comedianName, n) =>
+      item({ comedianId: n + 1, comedianName }),
+    );
+    expect(renderAlertEmail(four.slice(0, 3)).subject).toBe(
+      "1 new show with A One, B Two and C Three at the Comedy Cellar",
+    );
+    expect(renderAlertEmail(four).subject).toBe(
+      "1 new show with A One, B Two and 2 more at the Comedy Cellar",
+    );
+  });
+
   it("leaves out stop links when it does not know the user", () => {
     expect(renderAlertEmail([item({})]).html).not.toContain("Stop emails about");
   });
@@ -79,6 +103,20 @@ describe("stop link code", () => {
     expect(stopCodeIsValid("00000000-0000-0000-0000-000000000000", 7, stopCode(USER, 7))).toBe(false);
     expect(stopCodeIsValid(USER, 7, stopCode(USER, 7).slice(0, -1) + "x")).toBe(false);
     expect(stopCodeIsValid(USER, 7, "")).toBe(false);
+  });
+});
+
+describe("dailySendsNow", () => {
+  const sentThisMorning = new Date("2026-12-10T14:05:00Z");
+  const now = new Date("2026-12-10T15:00:00Z");
+  it("sends at once when a waiting show starts within 24 hours", () => {
+    expect(dailySendsNow(now, sentThisMorning, [new Date("2026-12-11T02:00:00Z")])).toBe(true);
+  });
+  it("holds shows further out for the next morning", () => {
+    expect(dailySendsNow(now, sentThisMorning, [new Date("2026-12-13T02:00:00Z")])).toBe(false);
+  });
+  it("sends when the daily email is due", () => {
+    expect(dailySendsNow(new Date("2026-12-11T14:10:00Z"), sentThisMorning, [new Date("2026-12-20T02:00:00Z")])).toBe(true);
   });
 });
 

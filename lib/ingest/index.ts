@@ -13,6 +13,7 @@ import {
   normalizeName,
 } from "@/lib/names";
 import { sendAlerts } from "@/lib/alerts";
+import { refreshSeats } from "@/lib/seats";
 import { cleanRoomName, fetchDate, parseShows, type ParsedShow } from "./feed";
 import { planStaleShows } from "./stale";
 
@@ -236,6 +237,15 @@ export async function ingestUpcoming(daysAhead = 35): Promise<IngestResult> {
   }
 
   if (result.ok) {
+    // New shows have no seat counts yet; read them first so the email can
+    // say how many seats are left. A seats failure never blocks the email.
+    if (result.newAppearanceIds.length > 0) {
+      try {
+        await refreshSeats();
+      } catch {
+        // the email goes out without seat counts
+      }
+    }
     try {
       const alerts = await sendAlerts(result.newAppearanceIds);
       result.alertsSent = alerts.sent;

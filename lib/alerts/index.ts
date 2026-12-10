@@ -13,7 +13,7 @@ import {
 import { tidyCredits } from "@/components/format";
 import { bookingUrl } from "@/lib/booking";
 import { seatStatus } from "@/lib/queries/seat-status";
-import { dailyDue } from "./daily";
+import { dailySendsNow } from "./daily";
 import { stopUrl } from "./links";
 import { notifyOwner } from "@/lib/ops/notify";
 
@@ -61,7 +61,8 @@ const COLOR = {
   good: "#1f7a4d",
   line: "#e8ded2",
 };
-const FONT = "-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif";
+const FONT =
+  "-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif";
 
 function formatDate(showDate: string): string {
   return new Date(`${showDate}T12:00:00Z`).toLocaleDateString("en-US", {
@@ -91,7 +92,9 @@ export function renderAlertEmail(
   opts: { appUrl?: string; userId?: string } = {},
 ): { subject: string; html: string; text: string } {
   const { appUrl, userId } = opts;
-  const sorted = [...items].sort((a, b) => a.startsAt.getTime() - b.startsAt.getTime());
+  const sorted = [...items].sort(
+    (a, b) => a.startsAt.getTime() - b.startsAt.getTime(),
+  );
   const showCount = new Set(sorted.map((i) => i.showId)).size;
   const ids = [...new Set(sorted.map((i) => i.comedianId))];
 
@@ -125,10 +128,11 @@ export function renderAlertEmail(
             ? names.join(" and ")
             : names.length === 3
               ? `${names[0]}, ${names[1]} and ${names[2]}`
-            : `${names.slice(0, 2).join(", ")} and ${names.length - 2} more`
+              : `${names.slice(0, 2).join(", ")} and ${names.length - 2} more`
         }`;
   const subject = `${headline} at the Comedy Cellar`;
-  const footer = "You get this because you follow these comedians on Who's at the Cellar.";
+  const footer =
+    "You get this because you follow these comedians on Who's at the Cellar.";
 
   const text = [
     "JUST ADDED",
@@ -153,7 +157,9 @@ export function renderAlertEmail(
         : "";
       const cards = s.rows
         .map(
-          (r) => `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-top:10px;background:${COLOR.card};border:1px solid ${COLOR.line};border-radius:14px;">
+          (
+            r,
+          ) => `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-top:10px;background:${COLOR.card};border:1px solid ${COLOR.line};border-radius:14px;">
 <tr><td style="padding:14px 16px;">
 <div style="font-size:17px;font-weight:bold;color:${COLOR.text};">${escapeHtml(r.when)}</div>
 <div style="font-size:13px;color:${COLOR.muted};padding-top:2px;">${escapeHtml(r.room)}</div>
@@ -235,9 +241,13 @@ export async function deliverAlerts(
 
 // Emails each user who starred a comedian in this run's new appearances, or in
 // appearances from the last 48 hours that were never emailed (a retry).
-export async function sendAlerts(newAppearanceIds: number[]): Promise<AlertResult> {
+export async function sendAlerts(
+  newAppearanceIds: number[],
+): Promise<AlertResult> {
   const isNew =
-    newAppearanceIds.length > 0 ? inArray(appearances.id, newAppearanceIds) : sql`false`;
+    newAppearanceIds.length > 0
+      ? inArray(appearances.id, newAppearanceIds)
+      : sql`false`;
 
   const rows: Pair[] = await db
     .select({
@@ -288,7 +298,8 @@ export async function sendAlerts(newAppearanceIds: number[]): Promise<AlertResul
   }
 
   // Once-a-day users wait for the first refresh at or after 9 am New York on
-  // a day they have not been emailed. Their unsent shows stay unsent until then.
+  // a day they have not been emailed, unless a waiting show starts within 24
+  // hours. Their other unsent shows stay unsent until then.
   const settings = await db
     .select()
     .from(userSettings)
@@ -297,7 +308,8 @@ export async function sendAlerts(newAppearanceIds: number[]): Promise<AlertResul
   const dailyUsers = new Set<string>();
   for (const row of settings) {
     if (row.alertMode !== "daily") continue;
-    if (dailyDue(now, row.lastDailyAt)) dailyUsers.add(row.userId);
+    const starts = byUser.get(row.userId)?.pairs.map((p) => p.startsAt) ?? [];
+    if (dailySendsNow(now, row.lastDailyAt, starts)) dailyUsers.add(row.userId);
     else byUser.delete(row.userId);
   }
   if (byUser.size === 0) return { sent: 0, failed: [] };
@@ -319,7 +331,10 @@ export async function sendAlerts(newAppearanceIds: number[]): Promise<AlertResul
     auth: { user, pass },
   });
 
-  const appUrl = process.env.APP_URL?.replace(/\/+$/, "");
+  // The stop links need an address; fall back to the live one if unset.
+  const appUrl = (
+    process.env.APP_URL || "https://www.whosatthecellar.com"
+  ).replace(/\/+$/, "");
 
   const result = await deliverAlerts(
     [...byUser.values()],
@@ -338,27 +353,32 @@ export async function sendAlerts(newAppearanceIds: number[]): Promise<AlertResul
           })),
         )
         .onConflictDoNothing()
-        .returning({ showId: alertsSent.showId, comedianId: alertsSent.comedianId });
+        .returning({
+          showId: alertsSent.showId,
+          comedianId: alertsSent.comedianId,
+        });
       const mine = new Set(claimed.map((c) => `${c.showId}:${c.comedianId}`));
-      const pairs = alert.pairs.filter((p) => mine.has(`${p.showId}:${p.comedianId}`));
-      if (pairs.length === 0) return;
-      const { subject, text, html } = renderAlertEmail(
-        pairs.map((p) => ({
-          showId: p.showId,
-          comedianId: p.comedianId,
-          comedianName: p.comedianName,
-          headshotUrl: p.headshotUrl,
-          credits: p.credits,
-          showDate: p.showDate,
-          showTime: p.showTime,
-          startsAt: p.startsAt,
-          room: p.roomName,
-          capacity: p.capacity,
-          booked: p.booked,
-        })),
-        { appUrl, userId: alert.userId },
+      const pairs = alert.pairs.filter((p) =>
+        mine.has(`${p.showId}:${p.comedianId}`),
       );
+      if (pairs.length === 0) return;
       try {
+        const { subject, text, html } = renderAlertEmail(
+          pairs.map((p) => ({
+            showId: p.showId,
+            comedianId: p.comedianId,
+            comedianName: p.comedianName,
+            headshotUrl: p.headshotUrl,
+            credits: p.credits,
+            showDate: p.showDate,
+            showTime: p.showTime,
+            startsAt: p.startsAt,
+            room: p.roomName,
+            capacity: p.capacity,
+            booked: p.booked,
+          })),
+          { appUrl, userId: alert.userId },
+        );
         await transport.sendMail({
           from: { name: "Who's at the Cellar", address: user },
           to,
@@ -382,10 +402,15 @@ export async function sendAlerts(newAppearanceIds: number[]): Promise<AlertResul
         throw err;
       }
       if (dailyUsers.has(alert.userId)) {
-        await db
-          .update(userSettings)
-          .set({ lastDailyAt: now })
-          .where(eq(userSettings.userId, alert.userId));
+        // The email is out; a failed stamp must not count as a failed send.
+        try {
+          await db
+            .update(userSettings)
+            .set({ lastDailyAt: now })
+            .where(eq(userSettings.userId, alert.userId));
+        } catch (err) {
+          console.error("Could not stamp the daily email time", err);
+        }
       }
     },
     async () => {
