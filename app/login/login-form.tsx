@@ -27,10 +27,11 @@ const COPY: Record<
   },
 };
 
-export function LoginForm() {
+// follow: the comedian a visitor tapped a star on before coming here.
+export function LoginForm({ follow }: { follow?: { id: number; name: string } }) {
   const [signInState, signInAction, signingIn] = useActionState(signIn, initial);
   const [signUpState, signUpAction, signingUp] = useActionState(signUp, initial);
-  const [mode, setMode] = useState<Mode>("signin");
+  const [mode, setMode] = useState<Mode>(follow ? "signup" : "signin");
   const [email, setEmail] = useState("");
   const [errorCleared, setErrorCleared] = useState(false);
 
@@ -49,11 +50,17 @@ export function LoginForm() {
       <h2 className="text-xl font-extrabold">
         {copy.heading}
       </h2>
+      {follow && (
+        <p className="-mt-2 text-sm font-semibold">
+          Then you follow {follow.name} and get an email when they are added.
+        </p>
+      )}
       <form
         action={mode === "signin" ? signInAction : signUpAction}
         onSubmit={() => setErrorCleared(false)}
         className="flex w-full flex-col gap-3"
       >
+        {follow && <input type="hidden" name="follow" value={follow.id} />}
         <label className="flex flex-col gap-1 text-sm text-muted">
           Email
           <input

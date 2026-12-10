@@ -11,7 +11,7 @@ The Cellar posts its lineups a few days ahead and they change often. Finding out
 
 ## What works
 
-- **Sign up, sign in and sign out** with email and password. Every page except the login page needs a signed-in user.
+- **Sign up, sign in and sign out** with email and password. All lineups is open to anyone; tapping a star there opens sign-up and follows that comedian once the account exists. My shows and the chat need an account.
 - **My shows.** Search every comedian in the lineups held (two years loaded), each with photo, credits and how many upcoming shows they are on. Follow one and see only the upcoming shows your comedians are on, each with a Book button that opens the Cellar's own booking page for that show. Sold-out shows can be hidden. Secret pop-up shows can be followed like a comedian. A name that is not billed yet can be followed anyway.
 - **Alert email.** Following is the alert. When a comedian you follow is added to a lineup, you get one email, with a section per comedian and a card per new show: date, time, room, seats left and a Reserve button (Standby details when the show is full). A switch on My shows picks Right away or Once a day (9 am New York; a show starting within 24 hours is still sent at once). Each section has a "Stop emails about" link that works without signing in: open it, then press one button. The same show is never sent twice.
 - **All lineups.** One night at a time for every date with a posted show: each show with seats left and a Book button, and every comedian on it with photo, credits, how often they played in two years, and a star to follow. A switch hides sold-out shows.
@@ -35,7 +35,6 @@ The Cellar posts its lineups a few days ahead and they change often. Finding out
 
 ## Future releases
 
-- Seeing All lineups without signing in, with sign-up asked on Follow.
 - A weekly digest email.
 - More clubs.
 - Email when a starred comedian's show changes or is dropped.

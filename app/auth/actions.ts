@@ -1,6 +1,9 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { followIdFrom } from "@/lib/access";
+import { getComedianName } from "@/lib/queries/comedians";
+import { starComedian } from "@/lib/queries/favourites";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 // email is handed back so the form keeps it after a failed attempt.
@@ -10,6 +13,18 @@ function readCredentials(formData: FormData) {
   const email = String(formData.get("email") ?? "").trim();
   const password = String(formData.get("password") ?? "");
   return { email, password };
+}
+
+// Follows the comedian the visitor tapped before signing in, if the form
+// carried one. A problem here never blocks the sign-in.
+async function followCarried(userId: string | undefined, formData: FormData) {
+  const comedianId = followIdFrom(formData.get("follow"));
+  if (!userId || comedianId === null) return;
+  try {
+    if (await getComedianName(comedianId)) await starComedian(userId, comedianId);
+  } catch (e) {
+    console.error("follow after sign-in failed", e);
+  }
 }
 
 export async function signUp(
@@ -29,6 +44,7 @@ export async function signUp(
   if (!data.session) {
     return { error: "Account created. Sign in to continue.", email };
   }
+  await followCarried(data.user?.id, formData);
   redirect("/");
 }
 
@@ -42,10 +58,11 @@ export async function signIn(
   }
 
   const supabase = await createSupabaseServerClient();
-  const { error } = await supabase.auth.signInWithPassword({ email, password });
+  const { data, error } = await supabase.auth.signInWithPassword({ email, password });
   if (error) {
     return { error: error.message, email };
   }
+  await followCarried(data.user?.id, formData);
   redirect("/");
 }
 

@@ -1,7 +1,9 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { signedOutRoute } from "@/lib/access";
 
-// Sends signed-out visitors to /login and keeps the session cookie fresh.
+// Keeps the session cookie fresh. Signed-out visitors can see All lineups;
+// anything else sends them to /login (API calls get a 401).
 export async function proxy(request: NextRequest) {
   let response = NextResponse.next({ request });
 
@@ -32,11 +34,13 @@ export async function proxy(request: NextRequest) {
   const { data } = await supabase.auth.getClaims();
 
   if (!data?.claims) {
-    if (request.nextUrl.pathname.startsWith("/api/")) {
+    const route = signedOutRoute(request.nextUrl.pathname);
+    if (route === "pass") return response;
+    if (route === "api401") {
       return NextResponse.json({ error: "Not signed in" }, { status: 401 });
     }
     const url = request.nextUrl.clone();
-    url.pathname = "/login";
+    url.pathname = route === "lineups" ? "/lineups" : "/login";
     url.search = "";
     return NextResponse.redirect(url);
   }
