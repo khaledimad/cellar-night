@@ -26,12 +26,10 @@ export default function MyShowsPage({
       <div>
         <h1 className="font-display text-[30px] leading-tight">
           Follow comedians.
-          <br />
-          Choose who emails you.
         </h1>
         <p className="mt-1 text-muted">
           Follow keeps them on your list. Email me also tells you when they
-          are added. Then book in one tap.
+          are added.
         </p>
       </div>
       <Suspense fallback={<p className="text-sm text-muted">Loading</p>}>
