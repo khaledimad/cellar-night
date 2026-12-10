@@ -7,6 +7,7 @@ import {
   starComedianAction,
 } from "@/app/actions/favourites";
 import { Avatar } from "@/components/avatar";
+import { BellIcon } from "@/components/star-toggle";
 import { lastOnText, tidyCredits } from "@/components/format";
 import { normalizeName } from "@/lib/names";
 
@@ -76,10 +77,15 @@ export function ComedianSearch({
     setOpen(false);
   }
 
-  function star(option: Option) {
+  function star(option: Option, alerts: boolean) {
     startTransition(async () => {
-      await starComedianAction(option.id);
-      done(`Following ${option.name}. We will email you when they are added.`, option.id);
+      await starComedianAction(option.id, alerts);
+      done(
+        alerts
+          ? `Following ${option.name}. We will email you when they are added.`
+          : `Following ${option.name}, no emails. Tap their bell if you want them.`,
+        option.id,
+      );
     });
   }
 
@@ -119,12 +125,7 @@ export function ComedianSearch({
     const credits = tidyCredits(o.description);
     return (
       <li key={o.id}>
-        <button
-          type="button"
-          disabled={on || pending}
-          onClick={() => star(o)}
-          className={row}
-        >
+        <div className="flex w-full items-center gap-3 px-3 py-2.5 text-left">
           <Avatar name={o.name} src={o.headshotUrl} />
           <span className="min-w-0 flex-1">
             <span className="block text-[15px] font-bold">{o.name}</span>
@@ -145,8 +146,31 @@ export function ComedianSearch({
               )
             )}
           </span>
-          {pill(on)}
-        </button>
+          {on ? (
+            pill(true)
+          ) : (
+            <span className="flex shrink-0 flex-col items-stretch gap-1.5 min-[420px]:flex-row min-[420px]:items-center">
+              <button
+                type="button"
+                disabled={pending}
+                onClick={() => star(o, false)}
+                aria-label={`Follow ${o.name}`}
+                className="rounded-full border-[1.5px] border-brand bg-card px-2.5 py-1.5 text-[13px] font-bold text-brand disabled:opacity-70"
+              >
+                ☆ Follow
+              </button>
+              <button
+                type="button"
+                disabled={pending}
+                onClick={() => star(o, true)}
+                aria-label={`Follow ${o.name} and email me`}
+                className="flex items-center justify-center gap-1 rounded-full border-[1.5px] border-brand bg-brand px-2.5 py-1.5 text-[13px] font-bold text-white disabled:opacity-70"
+              >
+                <BellIcon on size={13} /> Email me
+              </button>
+            </span>
+          )}
+        </div>
       </li>
     );
   }

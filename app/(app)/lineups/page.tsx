@@ -56,6 +56,7 @@ async function Night({ searchParams }: { searchParams: SearchParams }) {
     checkFreshness(),
   ]);
   const starredIds = new Set(starred.map((c) => c.id));
+  const bellOnIds = new Set(starred.filter((c) => c.alertsOn).map((c) => c.id));
   const hasSeatCounts = night.some((s) => s.capacity !== null);
   const visible = hide
     ? night.filter((s) => seatStatus(s).kind !== "full")
@@ -169,6 +170,7 @@ async function Night({ searchParams }: { searchParams: SearchParams }) {
                             comedianId={c.comedianId}
                             name={c.name}
                             starred={starredIds.has(c.comedianId)}
+                            alertsOn={bellOnIds.has(c.comedianId)}
                           />
                         ) : (
                           <StarSignUpLink comedianId={c.comedianId} name={c.name} />

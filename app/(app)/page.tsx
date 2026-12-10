@@ -27,7 +27,7 @@ export default function MyShowsPage({
         <h1 className="font-display text-[30px] leading-tight">
           Follow a comedian.
           <br />
-          We email you when they&rsquo;re on.
+          Get an email when they&rsquo;re on.
         </h1>
         <p className="mt-1 text-muted">Then book in one tap.</p>
       </div>
