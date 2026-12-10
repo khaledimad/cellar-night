@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { AlertModeSwitch } from "@/components/alert-mode-switch";
 import { Avatar } from "@/components/avatar";
 import { ComedianSearch } from "@/components/comedian-search";
 import { tidyCredits } from "@/components/format";
@@ -10,6 +11,7 @@ import { StarredChips } from "@/components/starred-chips";
 import { getTopComedians } from "@/lib/queries/comedians";
 import { getStarred } from "@/lib/queries/favourites";
 import { seatStatus } from "@/lib/queries/seat-status";
+import { getAlertMode } from "@/lib/queries/settings";
 import { getMyShows } from "@/lib/queries/shows";
 
 type SearchParams = Promise<{ [key: string]: string | string[] | undefined }>;
@@ -41,9 +43,10 @@ async function MyShows({ searchParams }: { searchParams: SearchParams }) {
   const rawHide = params.hide;
   const hide = (Array.isArray(rawHide) ? rawHide[0] : rawHide) === "1";
   const user = await getCurrentUser();
-  const [starred, shows] = await Promise.all([
+  const [starred, shows, alertMode] = await Promise.all([
     getStarred(user.id),
     getMyShows(user.id),
+    getAlertMode(user.id),
   ]);
 
   const visible = hide
@@ -68,6 +71,9 @@ async function MyShows({ searchParams }: { searchParams: SearchParams }) {
               We email {user.email || "you"} when one of them is added to a
               lineup.
             </p>
+            <div className="mt-2">
+              <AlertModeSwitch mode={alertMode} />
+            </div>
           </section>
           <section className="flex flex-col gap-2">
             <div className="flex items-center justify-between">
