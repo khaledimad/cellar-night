@@ -13,6 +13,7 @@ type Message = {
 };
 
 const STORE = "cellar-chat";
+const BOOKING_HOST = "https://www.comedycellar.com/";
 const PLAN = "Plan my night: which of my shows should I go to?";
 const examples = [
   "Anything good tonight with seats left?",
@@ -26,10 +27,11 @@ function tidy(text: string): string {
   return text.replace(/\*\*|__|^#+\s*/gm, "");
 }
 
-// Turns a web address in an answer into a button that opens in a new tab.
+// Turns the Cellar's own booking address in an answer into a button that
+// opens in a new tab. Any other address stays plain text.
 function linkify(text: string) {
-  return text.split(/(https:\/\/[^\s]+)/g).map((part, i) =>
-    part.startsWith("https://") ? (
+  return text.split(/(https:\/\/[^\s]+[^\s.,)!?])/g).map((part, i) =>
+    part.startsWith(BOOKING_HOST) ? (
       <a key={i} href={part} target="_blank" rel="noopener noreferrer" className="btn-brand my-1">
         Book this show
       </a>
@@ -77,7 +79,22 @@ export function ChatPanel() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const end = useRef<HTMLDivElement>(null);
+  const input = useRef<HTMLInputElement>(null);
   const loaded = useRef(false);
+
+  // When open: typing starts in the box, and Escape closes the panel.
+  useEffect(() => {
+    if (!open) return;
+    // Not on a phone: there the keyboard would cover the starter questions.
+    if (window.matchMedia("(pointer: fine)").matches) {
+      input.current?.focus({ preventScroll: true });
+    }
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open]);
 
   // The saved conversation is read when the panel is first opened.
   function openPanel() {
@@ -85,7 +102,18 @@ export function ChatPanel() {
       loaded.current = true;
       try {
         const saved = sessionStorage.getItem(STORE);
-        if (saved) setMessages(JSON.parse(saved));
+        const parsed: unknown = saved ? JSON.parse(saved) : null;
+        if (Array.isArray(parsed)) {
+          setMessages(
+            parsed.filter(
+              (m): m is Message =>
+                !!m &&
+                (m.role === "user" || m.role === "assistant") &&
+                typeof m.content === "string" &&
+                (m.cards === undefined || Array.isArray(m.cards)),
+            ),
+          );
+        }
       } catch {
         // nothing saved, or not readable: start empty
       }
@@ -129,7 +157,7 @@ export function ChatPanel() {
           messages: history.map((m) => ({ role: m.role, content: m.content })),
         }),
       });
-      if (!res.ok || !res.body) {
+      if (!res.ok || !res.body || !res.headers.get("content-type")?.includes("ndjson")) {
         fail(res.status === 401 ? "Please sign in again." : "Something went wrong. Please try again.");
         return;
       }
@@ -137,6 +165,7 @@ export function ChatPanel() {
       const decoder = new TextDecoder();
       let buffer = "";
       let failed = "";
+      let finished = false;
       for (;;) {
         const { value, done } = await reader.read();
         if (done) break;
@@ -147,13 +176,19 @@ export function ChatPanel() {
           if (!line.trim()) continue;
           const event = JSON.parse(line);
           if (event.type === "text") answer += event.delta;
+          else if (event.type === "reset") answer = "";
           else if (event.type === "cards") cards = event.cards;
           else if (event.type === "error") failed = event.message;
-          else if (event.type === "done" && event.followed) router.refresh();
+          else if (event.type === "done") {
+            finished = true;
+            if (event.cutOff) failed = "That answer was cut short. Try asking for less at once.";
+            if (event.followed) router.refresh();
+          }
         }
         show();
       }
       if (failed) fail(failed);
+      else if (!finished) fail("The answer was cut off. Please try again.");
     } catch {
       fail("Something went wrong. Please try again.");
     } finally {
@@ -228,7 +263,7 @@ export function ChatPanel() {
             ))}
           </div>
         )}
-        <ul className="flex flex-col gap-3">
+        <ul className="flex flex-col gap-3" aria-live="polite">
           {messages.map((m, i) =>
             m.role === "user" ? (
               <li key={i} className="max-w-[85%] self-end rounded-2xl bg-ink px-4 py-2 text-[15px] text-white">
@@ -258,6 +293,7 @@ export function ChatPanel() {
         className="flex gap-2 border-t border-line p-3"
       >
         <input
+          ref={input}
           value={text}
           onChange={(e) => setText(e.target.value)}
           maxLength={500}

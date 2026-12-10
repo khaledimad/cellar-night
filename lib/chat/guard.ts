@@ -28,35 +28,48 @@ export async function askGuarded(
   if (convo.length === 0 || convo[convo.length - 1].role !== "user") {
     throw new Error("Ask a question first.");
   }
-  const [{ asked }] = await db
-    .select({ asked: sql<number>`count(*)::int` })
-    .from(chatLog)
-    .where(
-      and(eq(chatLog.userId, userId), gt(chatLog.askedAt, sql`now() - interval '1 hour'`)),
-    );
-  if (overLimit(asked)) {
+  const question = convo[convo.length - 1].content;
+  // Count and save in one step per user, so questions sent at the same
+  // moment cannot all slip under the limit.
+  const rowId = await db.transaction(async (tx) => {
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${userId}))`);
+    const [{ asked }] = await tx
+      .select({ asked: sql<number>`count(*)::int` })
+      .from(chatLog)
+      .where(
+        and(eq(chatLog.userId, userId), gt(chatLog.askedAt, sql`now() - interval '1 hour'`)),
+      );
+    if (overLimit(asked)) return null;
+    const [row] = await tx
+      .insert(chatLog)
+      .values({ userId, question })
+      .returning({ id: chatLog.id });
+    return row.id;
+  });
+  if (rowId === null) {
     throw new Error("You have asked 20 questions in the last hour. Try again later.");
   }
-  const question = convo[convo.length - 1].content;
-  // Saved before the answer, so questions asked at the same moment count too.
-  const [row] = await db
-    .insert(chatLog)
-    .values({ userId, question })
-    .returning({ id: chatLog.id });
+  let result: ChatResult;
   try {
-    const result = await askCellar(userId, convo, emit);
+    result = await askCellar(userId, convo, emit);
+  } catch (err) {
     await db
       .update(chatLog)
-      .set({
-        tools: result.toolsRun.join(","),
-        inputTokens: result.inputTokens,
-        outputTokens: result.outputTokens,
-        ok: true,
-      })
-      .where(eq(chatLog.id, row.id));
-    return result;
-  } catch (err) {
-    await db.update(chatLog).set({ ok: false }).where(eq(chatLog.id, row.id));
+      .set({ ok: false })
+      .where(eq(chatLog.id, rowId))
+      .catch((e) => console.error("chat log write failed", e));
     throw err;
   }
+  // The answer has already gone out; a failed log write must not undo it.
+  await db
+    .update(chatLog)
+    .set({
+      tools: result.toolsRun.join(","),
+      inputTokens: result.inputTokens,
+      outputTokens: result.outputTokens,
+      ok: true,
+    })
+    .where(eq(chatLog.id, rowId))
+    .catch((e) => console.error("chat log write failed", e));
+  return result;
 }

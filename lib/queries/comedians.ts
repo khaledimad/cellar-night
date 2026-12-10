@@ -173,20 +173,38 @@ export type ComedianRecord = {
 };
 
 // One comedian's record by name: how often they played, when they were last
-// on, and their latest five shows. Null when nobody matches.
-export async function findComedianRecord(name: string): Promise<ComedianRecord | null> {
+// on, and their latest five shows. Null when nobody matches. When the name
+// is not an exact match and fits several comedians, their names come back
+// instead, so nobody's record is shown for the wrong person.
+export async function findComedianRecord(
+  name: string,
+): Promise<ComedianRecord | { candidates: string[] } | null> {
   const norm = normalizeName(name);
   if (!norm) return null;
-  const [who] = await db
-    .select({ id: comedians.id, name: comedians.name, credits: comedians.description })
+  const found = await db
+    .select({
+      id: comedians.id,
+      name: comedians.name,
+      nameNorm: comedians.nameNorm,
+      credits: comedians.description,
+    })
     .from(comedians)
-    .where(sql`${comedians.nameNorm} like ${"%" + norm + "%"}`)
+    .where(
+      and(
+        sql`${comedians.nameNorm} like ${"%" + norm + "%"}`,
+        notInArray(comedians.nameNorm, NOT_PEOPLE),
+      ),
+    )
     .orderBy(
       sql`case when ${comedians.nameNorm} = ${norm} then 0 when ${comedians.nameNorm} like ${norm + "%"} then 1 else 2 end`,
       asc(comedians.name),
     )
-    .limit(1);
-  if (!who) return null;
+    .limit(6);
+  if (found.length === 0) return null;
+  if (found.length > 1 && found[0].nameNorm !== norm) {
+    return { candidates: found.map((f) => f.name) };
+  }
+  const who = found[0];
   const [counts] = (await db.execute(sql`
     select
       count(*) filter (where s.starts_at <= now() and s.starts_at > now() - interval '2 years')::int as played_2y,

@@ -20,11 +20,15 @@ export type ChatMessage = { role: "user" | "assistant"; content: string };
 // What the chat sends to the page while it writes an answer.
 export type ChatEvent =
   | { type: "text"; delta: string }
+  // Words written before a look-up are dropped when the real answer starts.
+  | { type: "reset" }
   | { type: "cards"; cards: ShowCard[] };
 
 export type ChatResult = {
   answer: string;
   cards: ShowCard[];
+  // True when the answer hit the length limit or was declined.
+  cutOff: boolean;
   followed: boolean;
   stopReasons: string[];
   toolsRun: string[];
@@ -80,7 +84,7 @@ const tools: Anthropic.Tool[] = [
   {
     name: "comedian_history",
     description:
-      "One comedian's record at the Cellar from the last two years: how many shows they played in 2 years and in the last 90 days, the date they were last on, their latest five shows, and how many upcoming shows they are on. Use for how often someone plays, when they were last on, or whether they are a regular.",
+      "One comedian's record at the Cellar from the last two years: how many shows they played in 2 years and in the last 90 days, the date they were last on, their latest five shows, and how many upcoming shows they are on. Use for how often someone plays, when they were last on, or whether they are a regular. When the name fits several comedians it returns their names instead: ask the user which one, or call again with the full name.",
     input_schema: {
       type: "object",
       properties: { name: { type: "string", description: "The comedian's name" } },
@@ -277,9 +281,9 @@ function systemPrompt(): string {
     `Today in New York is ${weekday(nyToday())}, ${nyToday()}. Work out other dates from that.`,
     "Voice: a quick, dry regular at the bar who knows the room. Warm, a little wry, at most one light joke per answer, never corny, no puns on names, no emoji. The facts come first.",
     "Answer only from tool results; never invent a show, a name or a credit. You hold upcoming lineups and two years of past lineups (who played, when, how often), but no ticket sales history and nothing about what was said on stage.",
-    "Never mention tools, data or what you cannot see. When a question asks for something you do not hold (popularity, the biggest stars, who sells fastest), answer the nearest thing you do hold without apology: who plays most often, who is on the most shows, whose credits stand out, which shows are already full.",
+    "Call tools first and write nothing before them: no 'I'll check' or 'let me look'. The app calls starring 'following'; say follow, never star. Never mention tools, data or what you cannot see. When a question asks for something you do not hold (popularity, the biggest stars, who sells fastest), answer the nearest thing you do hold without apology: who plays most often, who is on the most shows, whose credits stand out, which shows are already full.",
     "For how often someone plays, when they were last on, or whether they are a regular, call comedian_history. For who the regulars are or who plays most, call regulars.",
-    "When you recommend or point to one to four specific shows, call show_cards with their ids so the user gets cards with a Book button, and do not paste booking addresses in that answer. To plan the user's night, call my_shows, pick the best one or two shows that still have seats (most of their comedians first, then soonest), say why in a line each, and call show_cards.",
+    "When you recommend or point to one to four specific shows, call show_cards with their ids so the user gets cards with a Book button, and do not paste booking addresses in that answer. To plan the user's night, call my_shows, pick the best one or two shows that still have seats (most of their comedians first, then soonest), say why in a line each, and call show_cards. If they follow nobody with an upcoming show, say so in one line, then call search_shows for tonight with seats and offer the best one or two as cards instead.",
     "For a question about a whole week or several days (who to check out, who is on most, the bigger names), call whos_on for that range and use the credits text and show counts. Use search_shows for one night or one comedian.",
     "Lineups are posted about a week ahead; for a date with nothing posted yet, say the lineup is not up yet.",
     "To follow a comedian, call follow_comedian, then say what happened and how many upcoming shows they are on.",
@@ -307,6 +311,7 @@ export async function askCellar(
   const result: ChatResult = {
     answer: "",
     cards: [],
+    cutOff: false,
     followed: false,
     stopReasons: [],
     toolsRun: [],
@@ -323,12 +328,12 @@ export async function askCellar(
       tools,
       messages: convo,
     });
-    // Words go to the page as they are written. A later round starts on a
-    // new line.
+    // Words go to the page as they are written. Only the last round's words
+    // are the answer: anything said before a look-up is cleared.
     let wroteThisRound = false;
     for await (const event of stream) {
       if (event.type === "content_block_delta" && event.delta.type === "text_delta") {
-        if (!wroteThisRound && result.answer) emit({ type: "text", delta: "\n" });
+        if (!wroteThisRound && result.answer) emit({ type: "reset" });
         wroteThisRound = true;
         emit({ type: "text", delta: event.delta.text });
       }
@@ -342,8 +347,11 @@ export async function askCellar(
       .flatMap((b) => (b.type === "text" ? [b.text] : []))
       .join("\n")
       .trim();
-    if (text) result.answer = result.answer ? `${result.answer}\n${text}` : text;
+    if (text) result.answer = text;
 
+    if (res.stop_reason === "max_tokens" || res.stop_reason === "refusal") {
+      result.cutOff = true;
+    }
     if (res.stop_reason !== "tool_use" || round === MAX_ROUNDS) break;
 
     convo.push({ role: "assistant", content: res.content });

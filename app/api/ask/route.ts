@@ -1,4 +1,3 @@
-import { revalidatePath } from "next/cache";
 import { askGuarded } from "@/lib/chat/guard";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
@@ -14,6 +13,9 @@ export async function POST(request: Request) {
     return Response.json({ error: "Not signed in" }, { status: 401 });
   }
   const userId = data.user.id;
+  if (Number(request.headers.get("content-length") ?? 0) > 50_000) {
+    return Response.json({ error: "That is too long." }, { status: 413 });
+  }
   let messages: unknown;
   try {
     messages = (await request.json())?.messages;
@@ -24,16 +26,22 @@ export async function POST(request: Request) {
   const encoder = new TextEncoder();
   const stream = new ReadableStream<Uint8Array>({
     async start(controller) {
-      const send = (event: object) =>
-        controller.enqueue(encoder.encode(JSON.stringify(event) + "\n"));
+      // If the reader has gone (tab closed), stop sending but let the answer
+      // finish so the saved question still gets its tools and token counts.
+      let gone = false;
+      const send = (event: object) => {
+        if (gone) return;
+        try {
+          controller.enqueue(encoder.encode(JSON.stringify(event) + "\n"));
+        } catch {
+          gone = true;
+        }
+      };
       try {
         const result = await askGuarded(userId, messages, send);
-        if (result.followed) {
-          revalidatePath("/");
-          revalidatePath("/lineups");
-        }
-        send({ type: "done", followed: result.followed });
+        send({ type: "done", followed: result.followed, cutOff: result.cutOff });
       } catch (e) {
+        console.error("ask failed", e);
         send({
           type: "error",
           // Only our own messages reach the page, never a raw failure.
@@ -43,7 +51,11 @@ export async function POST(request: Request) {
               : "Something went wrong. Please try again.",
         });
       }
-      controller.close();
+      try {
+        controller.close();
+      } catch {
+        // already closed by the reader
+      }
     },
   });
   return new Response(stream, {
