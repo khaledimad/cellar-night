@@ -4,9 +4,9 @@
 
 ## What this is
 
-Who's at the Cellar is for comedy fans who want to catch their favourite comedians at the Comedy Cellar in New York without checking the lineup page every day. A signed-in user stars comedians, sees only the upcoming shows those comedians are on (each with a link to the Cellar's own booking page), gets an email when a starred comedian is added to a lineup, checks one night with seats left, and can ask a chat about the lineups and the last two years of who played.
+Who's at the Cellar is for comedy fans who want to catch their favourite comedians at the Comedy Cellar in New York without checking the lineup page every day. A signed-in user follows comedians, sees only the upcoming shows those comedians are on (each with a link to the Cellar's own booking page), gets an email when a followed comedian whose bell is on is added to a lineup, checks one night with seats left, and can ask a chat about the lineups and the last two years of who played.
 
-A star is the alert by default; the bell on each followed comedian turns emails about them off without unfollowing. There is no separate favourites list, alert list or settings screen; the only global setting is the email frequency switch on My shows.
+Picking a comedian offers Follow (on the list, no emails) or Email me (follow with emails on); the bell on each followed comedian switches their emails later without unfollowing. A visitor's star, the chat and a typed name that is not in the list follow with emails on. There is no separate favourites list, alert list or settings screen; the only global setting is the email frequency switch on My shows.
 
 - Repo: https://github.com/khaledimad/cellar-night
 - Live address: https://www.whosatthecellar.com
@@ -81,7 +81,7 @@ curl -s -X POST "$APP_URL/api/ingest" -H "x-ingest-secret: $INGEST_SECRET"
 | `chat_log` | One chat question: text, tools used, token counts, ok | id |
 | `ingest_runs` | One row per refresh | id |
 
-- A star is the alert subscription unless `alerts_on` is false. Following again turns it back on.
+- A follow sends email only while `alerts_on` is true. `starComedian` sets it to the caller's choice, also on an existing follow; `followByName` (chat, typed names) leaves an existing follow's setting alone.
 - Seat counts sit on the show row and are null until the booking feed has been read. A show is full when `capacity - booked < 1`.
 - The booking link is built by `bookingUrl` from the listed date and billed time, never taken from the lineup feed.
 - `show_date` is the listed date; `starts_at` is the true start in New York (one day later when the billed time is before 5:00 am) and is used only for ordering and "upcoming".

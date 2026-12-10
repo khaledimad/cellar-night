@@ -9,18 +9,19 @@ export type StarredComedian = ComedianRef & {
   alertsOn: boolean;
 };
 
-// Stars a comedian with emails on. Starring one already followed keeps the
-// follow and turns their emails back on: following says "tell me".
+// Stars a comedian, with emails on unless the caller says otherwise. Starring
+// one already followed keeps the follow and sets their emails to the choice.
 export async function starComedian(
   userId: string,
   comedianId: number,
+  alertsOn = true,
 ): Promise<void> {
   await db
     .insert(favourites)
-    .values({ userId, comedianId })
+    .values({ userId, comedianId, alertsOn })
     .onConflictDoUpdate({
       target: [favourites.userId, favourites.comedianId],
-      set: { alertsOn: true },
+      set: { alertsOn },
     });
 }
 
@@ -89,7 +90,11 @@ export async function followByName(
     .from(comedians)
     .where(eq(comedians.nameNorm, nameNorm));
 
-  await starComedian(userId, comedian.id);
+  // A new follow starts with emails on; one that exists keeps its setting.
+  await db
+    .insert(favourites)
+    .values({ userId, comedianId: comedian.id })
+    .onConflictDoNothing();
 
   const [{ n }] = await db
     .select({ n: sql<number>`count(distinct ${shows.id})::int` })

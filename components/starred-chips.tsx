@@ -33,7 +33,7 @@ export function StarredChips({
     <ul className="no-scrollbar -mx-4 flex gap-3 overflow-x-auto px-4 pb-1 pt-2">
       {starred.map((c) => (
         <li key={c.id} className="relative w-[68px] shrink-0 text-center">
-          <Avatar name={c.name} src={c.headshotUrl} size="lg" ring={c.alertsOn} className="mx-auto" />
+          <Avatar name={/^super secret pop up$/i.test(c.name) ? "?" : c.name} src={c.headshotUrl} size="lg" ring={c.alertsOn} className="mx-auto" />
           <form
             action={unstarComedianAction.bind(null, c.id)}
             className="absolute -right-1 -top-2"
@@ -59,7 +59,9 @@ export function StarredChips({
               <Bell on={c.alertsOn} />
             </button>
           </form>
-          <span className="mt-1 block text-xs leading-tight">{c.name}</span>
+          <span className="mt-1 line-clamp-2 block text-xs leading-tight">
+            {/^super secret pop up$/i.test(c.name) ? "Secret pop-ups" : c.name}
+          </span>
         </li>
       ))}
     </ul>

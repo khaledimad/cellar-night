@@ -25,11 +25,14 @@ export default function MyShowsPage({
     <div className="flex flex-col gap-5">
       <div>
         <h1 className="font-display text-[30px] leading-tight">
-          Follow a comedian.
+          Follow comedians.
           <br />
-          We email you when they&rsquo;re on.
+          Choose who emails you.
         </h1>
-        <p className="mt-1 text-muted">Then book in one tap.</p>
+        <p className="mt-1 text-muted">
+          Follow keeps them on your list. Email me also tells you when they
+          are added. Then book in one tap.
+        </p>
       </div>
       <Suspense fallback={<p className="text-sm text-muted">Loading</p>}>
         <MyShows searchParams={searchParams} />
@@ -68,9 +71,10 @@ async function MyShows({ searchParams }: { searchParams: SearchParams }) {
             <h2 className="eyebrow">You follow</h2>
             <StarredChips starred={starred} />
             <p className="mt-2 text-sm text-muted">
-              We email {user.email || "you"} when one with the bell on is added
-              to a lineup. Tap a bell to turn emails off for that comedian and
-              keep them on your list.
+              <strong className="text-brand">Red bell</strong>: we email{" "}
+              {user.email || "you"} when they are added to a lineup.{" "}
+              <strong className="text-ink">Tap a bell</strong> to turn their
+              emails off. They stay on your list and their shows stay below.
             </p>
             <div className="mt-2">
               <AlertModeSwitch mode={alertMode} />

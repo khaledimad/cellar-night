@@ -19,9 +19,13 @@ function refresh() {
   revalidatePath("/lineups");
 }
 
-export async function starComedianAction(comedianId: number): Promise<void> {
+// alerts false: on the list and My shows, no emails. Anything else: emails on.
+export async function starComedianAction(
+  comedianId: number,
+  alerts: boolean = true,
+): Promise<void> {
   const user = await getCurrentUser();
-  await starComedian(user.id, Number(comedianId));
+  await starComedian(user.id, Number(comedianId), alerts !== false);
   refresh();
 }
 
