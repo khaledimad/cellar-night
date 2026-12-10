@@ -129,6 +129,23 @@ export const userSettings = pgTable("user_settings", {
   lastDailyAt: timestamp("last_daily_at", { withTimezone: true }),
 }).enableRLS();
 
+// One row per chat question: what was asked, which tools ran and what it
+// cost. Also what the 20-an-hour limit is counted from.
+export const chatLog = pgTable(
+  "chat_log",
+  {
+    id: serial("id").primaryKey(),
+    userId: uuid("user_id").notNull(),
+    askedAt: timestamp("asked_at", { withTimezone: true }).notNull().defaultNow(),
+    question: text("question").notNull(),
+    tools: text("tools").notNull().default(""),
+    inputTokens: integer("input_tokens").notNull().default(0),
+    outputTokens: integer("output_tokens").notNull().default(0),
+    ok: boolean("ok"),
+  },
+  (t) => [index("chat_log_user_asked_idx").on(t.userId, t.askedAt)],
+).enableRLS();
+
 // One row per refresh.
 export const ingestRuns = pgTable("ingest_runs", {
   id: serial("id").primaryKey(),

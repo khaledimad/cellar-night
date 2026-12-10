@@ -2,11 +2,8 @@ import { Suspense } from "react";
 import { signOut } from "@/app/auth/actions";
 import { BrandWordmark } from "@/components/brand-wordmark";
 import { RefreshOnVisit } from "@/components/refresh-on-visit";
-import {
-  AskButton,
-  NavLinks,
-  NavLinksFallback,
-} from "@/components/nav-links";
+import { ChatPanel } from "@/components/chat-panel";
+import { NavLinks, NavLinksFallback } from "@/components/nav-links";
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -30,7 +27,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         {children}
       </div>
       <Suspense fallback={null}>
-        <AskButton />
+        <ChatPanel />
       </Suspense>
       <Suspense fallback={null}>
         <RefreshOnVisit />

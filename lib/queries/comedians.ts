@@ -161,3 +161,78 @@ export async function getTopComedians(): Promise<TopComedian[]> {
     .limit(8);
   return rows;
 }
+
+export type ComedianRecord = {
+  name: string;
+  credits: string | null;
+  playedLast2Years: number;
+  playedLast90Days: number;
+  lastOn: string | null;
+  upcoming: number;
+  recent: { date: string; time: string; room: string }[];
+};
+
+// One comedian's record by name: how often they played, when they were last
+// on, and their latest five shows. Null when nobody matches.
+export async function findComedianRecord(name: string): Promise<ComedianRecord | null> {
+  const norm = normalizeName(name);
+  if (!norm) return null;
+  const [who] = await db
+    .select({ id: comedians.id, name: comedians.name, credits: comedians.description })
+    .from(comedians)
+    .where(sql`${comedians.nameNorm} like ${"%" + norm + "%"}`)
+    .orderBy(
+      sql`case when ${comedians.nameNorm} = ${norm} then 0 when ${comedians.nameNorm} like ${norm + "%"} then 1 else 2 end`,
+      asc(comedians.name),
+    )
+    .limit(1);
+  if (!who) return null;
+  const [counts] = (await db.execute(sql`
+    select
+      count(*) filter (where s.starts_at <= now() and s.starts_at > now() - interval '2 years')::int as played_2y,
+      count(*) filter (where s.starts_at <= now() and s.starts_at > now() - interval '90 days')::int as played_90d,
+      (max(s.show_date) filter (where s.starts_at <= now()))::text as last_on,
+      count(*) filter (where s.starts_at > now())::int as upcoming
+    from appearances a join shows s on s.id = a.show_id
+    where a.comedian_id = ${who.id}`)) as unknown as {
+    played_2y: number;
+    played_90d: number;
+    last_on: string | null;
+    upcoming: number;
+  }[];
+  const recent = (await db.execute(sql`
+    select s.show_date::text as date, s.show_time as time, r.name as room
+    from appearances a join shows s on s.id = a.show_id join rooms r on r.id = s.room_id
+    where a.comedian_id = ${who.id} and s.starts_at <= now()
+    order by s.starts_at desc limit 5`)) as unknown as ComedianRecord["recent"];
+  return {
+    name: who.name,
+    credits: who.credits,
+    playedLast2Years: counts.played_2y,
+    playedLast90Days: counts.played_90d,
+    lastOn: counts.last_on,
+    upcoming: counts.upcoming,
+    recent: [...recent],
+  };
+}
+
+// The comedians who played most often in the last N days, most first.
+export async function getRegulars(
+  days: number,
+  limit: number,
+): Promise<{ name: string; credits: string | null; shows: number; lastOn: string }[]> {
+  const d = Math.min(Math.max(Math.round(days) || 365, 7), 730);
+  const n = Math.min(Math.max(Math.round(limit) || 15, 1), 30);
+  const rows = (await db.execute(sql`
+    select c.name, c.description as credits, count(*)::int as shows, max(s.show_date)::text as last_on
+    from appearances a join shows s on s.id = a.show_id join comedians c on c.id = a.comedian_id
+    where s.starts_at <= now() and s.starts_at > now() - make_interval(days => ${d})
+      and c.name_norm not in (${sql.join(NOT_PEOPLE.map((p) => sql`${p}`), sql`, `)})
+    group by c.id order by shows desc, c.name limit ${n}`)) as unknown as {
+    name: string;
+    credits: string | null;
+    shows: number;
+    last_on: string;
+  }[];
+  return rows.map((r) => ({ name: r.name, credits: r.credits, shows: r.shows, lastOn: r.last_on }));
+}
