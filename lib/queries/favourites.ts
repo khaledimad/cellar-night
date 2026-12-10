@@ -90,7 +90,11 @@ export async function followByName(
     .from(comedians)
     .where(eq(comedians.nameNorm, nameNorm));
 
-  await starComedian(userId, comedian.id);
+  // A new follow starts with emails on; one that exists keeps its setting.
+  await db
+    .insert(favourites)
+    .values({ userId, comedianId: comedian.id })
+    .onConflictDoNothing();
 
   const [{ n }] = await db
     .select({ n: sql<number>`count(distinct ${shows.id})::int` })

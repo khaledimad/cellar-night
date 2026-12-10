@@ -52,7 +52,9 @@ export function StarToggle({
       <form action={bellAction}>
         <button
           type="submit"
-          aria-label={`Emails about ${name}`}
+          aria-label={
+            starred ? `Emails about ${name}` : `Follow ${name} and email me`
+          }
           aria-pressed={bellOn}
           className={`flex h-11 w-10 items-center justify-center rounded-full ${
             bellOn ? "text-brand" : "text-[#d8cbbd] hover:text-brand"
@@ -93,14 +95,14 @@ export function FollowButton({
   name: string;
 }) {
   return (
-    <div className="flex shrink-0 items-center gap-1.5">
+    <div className="flex shrink-0 flex-col items-stretch gap-1.5 min-[420px]:flex-row min-[420px]:items-center">
       <form action={starComedianAction.bind(null, comedianId, false)}>
-        <button type="submit" aria-label={`Follow ${name}`} className={`${PILL} bg-card text-brand`}>
+        <button type="submit" aria-label={`Follow ${name}`} className={`${PILL} w-full justify-center bg-card text-brand`}>
           ☆ Follow
         </button>
       </form>
       <form action={starComedianAction.bind(null, comedianId, true)}>
-        <button type="submit" aria-label={`Follow ${name} and email me`} className={`${PILL} bg-brand text-white`}>
+        <button type="submit" aria-label={`Follow ${name} and email me`} className={`${PILL} w-full justify-center bg-brand text-white`}>
           <BellIcon on size={13} /> Email me
         </button>
       </form>

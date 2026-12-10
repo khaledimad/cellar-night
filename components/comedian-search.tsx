@@ -125,7 +125,7 @@ export function ComedianSearch({
     const credits = tidyCredits(o.description);
     return (
       <li key={o.id}>
-        <div className="flex w-full items-center gap-3 px-3 py-2.5 text-left">
+        <div className="flex w-full items-center gap-3 px-3 py-2.5 text-left hover:bg-page">
           <Avatar name={o.name} src={o.headshotUrl} />
           <span className="min-w-0 flex-1">
             <span className="block text-[15px] font-bold">{o.name}</span>

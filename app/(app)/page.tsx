@@ -25,11 +25,14 @@ export default function MyShowsPage({
     <div className="flex flex-col gap-5">
       <div>
         <h1 className="font-display text-[30px] leading-tight">
-          Follow a comedian.
+          Follow comedians.
           <br />
-          Get an email when they&rsquo;re on.
+          Choose who emails you.
         </h1>
-        <p className="mt-1 text-muted">Then book in one tap.</p>
+        <p className="mt-1 text-muted">
+          Follow keeps them on your list. Email me also tells you when they
+          are added. Then book in one tap.
+        </p>
       </div>
       <Suspense fallback={<p className="text-sm text-muted">Loading</p>}>
         <MyShows searchParams={searchParams} />
