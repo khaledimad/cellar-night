@@ -1,5 +1,5 @@
 import { and, eq, inArray, or, sql } from "drizzle-orm";
-import nodemailer from "nodemailer";
+import { mailer, mailSettings } from "@/lib/mail";
 import { db } from "@/lib/db";
 import {
   alertsSent,
@@ -323,13 +323,9 @@ export async function sendAlerts(
   )) as unknown as { id: string; email: string | null }[];
   const emailOf = new Map(emailRows.map((r) => [r.id, r.email]));
 
-  const user = process.env.GMAIL_SMTP_USER;
-  const pass = process.env.GMAIL_APP_PASSWORD;
-  if (!user || !pass) throw new Error("Mail settings are missing");
-  const transport = nodemailer.createTransport({
-    service: "gmail",
-    auth: { user, pass },
-  });
+  const mail = mailSettings();
+  if (!mail) throw new Error("Mail settings are missing");
+  const transport = mailer(mail);
 
   // The stop links need an address; fall back to the live one if unset.
   const appUrl = (
@@ -380,7 +376,7 @@ export async function sendAlerts(
           { appUrl, userId: alert.userId },
         );
         await transport.sendMail({
-          from: { name: "Who's at the Cellar", address: user },
+          from: mail.from,
           to,
           subject,
           text,

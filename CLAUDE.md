@@ -16,7 +16,7 @@ A star is the alert. There is no separate favourites list, alert list or setting
 - Next.js 16 App Router, TypeScript, Tailwind, npm.
 - Supabase Auth (email and password) and Postgres, read and written through Drizzle on the server.
 - Claude Haiku 5.5 (`claude-haiku-5-5`) for the chat, with tools.
-- Nodemailer over Gmail for the alert email.
+- Nodemailer for the alert email, sent through Resend from the site's own address (`lib/mail.ts` picks the account; Gmail is the fallback when the Resend settings are absent).
 - The database's scheduler (`pg_cron` job `cellar-refresh`, with `pg_net`) calls the refresh route every 30 minutes. GitHub Actions calls it too as a backup, and an hourly watchdog there calls the health route.
 - Vercel hosts the app.
 
@@ -46,6 +46,7 @@ A star is the alert. There is no separate favourites list, alert list or setting
 | `drizzle` | Generated SQL migrations |
 | `tests` | Vitest tests |
 | `lib/health` | Stale check: threshold from the last 14 days of refresh gaps |
+| `lib/mail.ts` | `mailSettings`: which account sends the app's email |
 | `lib/ops` | `notifyOwner`, the email to the app owner about a problem |
 | `app/api/health` | Protected health route: 503 and an owner email when lineups are stale |
 | `.github/workflows` | The backup refresh timer and the hourly watchdog |
@@ -115,7 +116,9 @@ curl -s -X POST "$APP_URL/api/ingest" -H "x-ingest-secret: $INGEST_SECRET"
 | `DIRECT_URL` | Direct Postgres connection (port 5432), used for migrations |
 | `ANTHROPIC_API_KEY` | Claude API key for the chat |
 | `INGEST_SECRET` | Secret the refresh route expects in `x-ingest-secret` |
-| `GMAIL_SMTP_USER` | Gmail account that sends the alert email |
+| `RESEND_API_KEY` | Key for Resend, the service that sends the email |
+| `MAIL_FROM` | Address the alert email comes from, the bare address only (`alerts@whosatthecellar.com`). Used only when `RESEND_API_KEY` is also set |
+| `GMAIL_SMTP_USER` | Gmail account: sends owner problem emails (and receives them by default), and is the fallback sender for alerts when the two above are unset |
 | `GMAIL_APP_PASSWORD` | App password for that account |
 | `OWNER_EMAIL` | Optional. Where owner problem emails go; defaults to `GMAIL_SMTP_USER` |
 | `APP_URL` | Public address of the app |

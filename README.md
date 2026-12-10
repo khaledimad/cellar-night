@@ -30,7 +30,7 @@ The Cellar posts its lineups a few days ahead and they change often. Finding out
 - **No password reset and no email confirmation.**
 - **The chat's conversation lives in the browser tab.** Closing the tab ends it; saved questions are for the owner's log, not shown back to the user.
 - **Stop-email links depend on one secret.** They are signed with `INGEST_SECRET`; changing that secret breaks links in emails already sent.
-- **Emails are sent from a Gmail account**, which is fine for a handful of users and not for many.
+- **Emails go out from alerts@whosatthecellar.com through Resend's free plan**, which allows 100 emails a day and 3,000 a month. Past that, sends fail until the next day. Nobody reads replies to that address.
 - **The refresh runs on a fixed 30-minute beat.** It does not speed up when the Cellar is posting; the stale threshold does adjust by itself.
 
 ## Future releases
