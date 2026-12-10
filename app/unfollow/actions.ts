@@ -2,9 +2,10 @@
 
 import { redirect } from "next/navigation";
 import { stopCodeIsValid } from "@/lib/alerts/links";
-import { unstarComedian } from "@/lib/queries/favourites";
+import { setAlertsOn } from "@/lib/queries/favourites";
 
-// Stops alerts for one comedian from an email link. No sign-in: the code in
+// Turns emails off for one comedian from an email link; the follow stays, so
+// their shows still appear on My shows. No sign-in: the code in
 // the link proves it was made by this server for this user and comedian.
 export async function stopEmailsAction(formData: FormData): Promise<void> {
   const userId = String(formData.get("u") ?? "");
@@ -18,7 +19,7 @@ export async function stopEmailsAction(formData: FormData): Promise<void> {
   ) {
     redirect(`/unfollow?${params.toString()}`);
   }
-  await unstarComedian(userId, comedianId);
+  await setAlertsOn(userId, comedianId, false);
   params.set("done", "1");
   redirect(`/unfollow?${params.toString()}`);
 }

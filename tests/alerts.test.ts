@@ -40,3 +40,24 @@ describe("deliverAlerts", () => {
     expect(result.failed[0].reason).toBe("no email address");
   });
 });
+
+describe("per-comedian email switch", () => {
+  it("the alert query reads only follows with emails on, and skips shows already emailed", async () => {
+    const { PgDialect } = await import("drizzle-orm/pg-core");
+    const { db } = await import("@/lib/db");
+    const { sendAlerts } = await import("@/lib/alerts");
+    let cond: unknown;
+    const chain: Record<string, unknown> = {};
+    for (const k of ["from", "innerJoin"]) chain[k] = () => chain;
+    chain.where = (c: unknown) => {
+      cond = c;
+      return Promise.resolve([]);
+    };
+    (db as unknown as { select: () => unknown }).select = () => chain;
+    expect(await sendAlerts([])).toEqual({ sent: 0, failed: [] });
+    const q = new PgDialect().sqlToQuery(cond as never);
+    expect(q.sql).toMatch(/"favourites"\."alerts_on" = \$\d+/);
+    expect(q.params).toContain(true);
+    expect(q.sql).toMatch(/not exists[\s\S]*alerts_sent/);
+  });
+});

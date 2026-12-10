@@ -4,9 +4,13 @@ import { appearances, comedians, favourites, shows } from "@/lib/db/schema";
 import { normalizeName } from "@/lib/names";
 
 export type ComedianRef = { id: number; name: string; nameNorm: string };
-export type StarredComedian = ComedianRef & { headshotUrl: string | null };
+export type StarredComedian = ComedianRef & {
+  headshotUrl: string | null;
+  alertsOn: boolean;
+};
 
-// Stars a comedian. Starring twice changes nothing.
+// Stars a comedian with emails on. Starring one already followed keeps the
+// follow and turns their emails back on: following says "tell me".
 export async function starComedian(
   userId: string,
   comedianId: number,
@@ -14,7 +18,10 @@ export async function starComedian(
   await db
     .insert(favourites)
     .values({ userId, comedianId })
-    .onConflictDoNothing();
+    .onConflictDoUpdate({
+      target: [favourites.userId, favourites.comedianId],
+      set: { alertsOn: true },
+    });
 }
 
 export async function unstarComedian(
@@ -28,6 +35,20 @@ export async function unstarComedian(
     );
 }
 
+// Turns emails about one followed comedian on or off. The follow stays.
+export async function setAlertsOn(
+  userId: string,
+  comedianId: number,
+  on: boolean,
+): Promise<void> {
+  await db
+    .update(favourites)
+    .set({ alertsOn: on })
+    .where(
+      and(eq(favourites.userId, userId), eq(favourites.comedianId, comedianId)),
+    );
+}
+
 // The user's starred comedians, most recently starred first.
 export async function getStarred(userId: string): Promise<StarredComedian[]> {
   return db
@@ -36,6 +57,7 @@ export async function getStarred(userId: string): Promise<StarredComedian[]> {
       name: comedians.name,
       nameNorm: comedians.nameNorm,
       headshotUrl: comedians.headshotUrl,
+      alertsOn: favourites.alertsOn,
     })
     .from(favourites)
     .innerJoin(comedians, eq(comedians.id, favourites.comedianId))

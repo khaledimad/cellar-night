@@ -9,6 +9,7 @@ import {
 } from "@/lib/queries/comedians";
 import {
   followByName,
+  setAlertsOn,
   starComedian,
   unstarComedian,
 } from "@/lib/queries/favourites";
@@ -27,6 +28,15 @@ export async function starComedianAction(comedianId: number): Promise<void> {
 export async function unstarComedianAction(comedianId: number): Promise<void> {
   const user = await getCurrentUser();
   await unstarComedian(user.id, Number(comedianId));
+  refresh();
+}
+
+export async function setAlertsOnAction(
+  comedianId: number,
+  on: boolean,
+): Promise<void> {
+  const user = await getCurrentUser();
+  await setAlertsOn(user.id, Number(comedianId), on === true);
   refresh();
 }
 

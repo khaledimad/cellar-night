@@ -98,6 +98,8 @@ export const favourites = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
+    // False: still followed and shown on My shows, but no email about them.
+    alertsOn: boolean("alerts_on").notNull().default(true),
   },
   (t) => [
     primaryKey({ columns: [t.userId, t.comedianId] }),

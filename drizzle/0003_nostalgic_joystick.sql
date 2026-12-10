@@ -1,0 +1,1 @@
+ALTER TABLE "favourites" ADD COLUMN "alerts_on" boolean DEFAULT true NOT NULL;

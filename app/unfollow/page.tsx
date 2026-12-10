@@ -76,7 +76,8 @@ async function Stop({ searchParams }: { searchParams: SearchParams }) {
       </div>
       {done ? (
         <p className="text-sm text-muted">
-          Changed your mind? Sign in and follow them again.
+          They stay on your list, so their shows still appear on My shows.
+          Changed your mind? Sign in and tap their bell.
         </p>
       ) : (
         <form action={stopEmailsAction}>

@@ -68,8 +68,9 @@ async function MyShows({ searchParams }: { searchParams: SearchParams }) {
             <h2 className="eyebrow">You follow</h2>
             <StarredChips starred={starred} />
             <p className="mt-2 text-sm text-muted">
-              We email {user.email || "you"} when one of them is added to a
-              lineup.
+              We email {user.email || "you"} when one with the bell on is added
+              to a lineup. Tap a bell to turn emails off for that comedian and
+              keep them on your list.
             </p>
             <div className="mt-2">
               <AlertModeSwitch mode={alertMode} />
