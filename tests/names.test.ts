@@ -46,6 +46,12 @@ describe("droppedComedianIds", () => {
   it("removes nothing when the lineup still lists everyone", () => {
     expect(droppedComedianIds([1, 2], [2, 1, 5])).toEqual([]);
   });
+  it("removes nothing when a full lineup would lose over half its names", () => {
+    expect(droppedComedianIds([1, 2, 3, 4, 5, 6], [1, 2])).toEqual([]);
+  });
+  it("still swaps the one name on a solo show", () => {
+    expect(droppedComedianIds([1], [2])).toEqual([1]);
+  });
   it("removes nothing when the page came back empty", () => {
     expect(droppedComedianIds([1, 2, 3], [])).toEqual([]);
   });
