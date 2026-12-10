@@ -19,10 +19,10 @@ function one(value: string | string[] | undefined): string {
 export default function UnfollowPage({ searchParams }: { searchParams: SearchParams }) {
   return (
     <main className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center gap-6 px-6 py-14">
-      <Link href="/" className="flex items-center gap-2 text-lg font-extrabold tracking-tight">
+      <Link href="/" className="flex items-center gap-2 font-marker text-[22px] leading-none">
         <MicMark />
         <span>
-          Who&apos;s at the <span className="font-marker text-[1.25em] font-normal leading-none tracking-normal text-brand">Cellar</span>
+          Who&apos;s at the <span className="text-[1.2em] text-brand">Cellar</span>
         </span>
       </Link>
       <Suspense fallback={<p className="text-sm text-muted">Loading</p>}>

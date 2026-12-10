@@ -21,7 +21,7 @@ export default function LineupsPage({
 }) {
   return (
     <div className="flex flex-col gap-3">
-      <h1 className="text-[26px] font-extrabold leading-tight tracking-tight">
+      <h1 className="font-display text-[30px] leading-tight">
         All lineups
       </h1>
       <Suspense fallback={<p className="text-sm text-muted">Loading</p>}>

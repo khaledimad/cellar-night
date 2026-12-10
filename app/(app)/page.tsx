@@ -24,7 +24,7 @@ export default function MyShowsPage({
   return (
     <div className="flex flex-col gap-5">
       <div>
-        <h1 className="text-[26px] font-extrabold leading-tight tracking-tight">
+        <h1 className="font-display text-[30px] leading-tight">
           Follow a comedian.
           <br />
           We email you when they&rsquo;re on.

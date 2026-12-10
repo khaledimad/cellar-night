@@ -12,14 +12,14 @@ async function AccountLink() {
   const user = await getOptionalUser();
   if (!user) {
     return (
-      <Link href="/login" className="rounded px-1 py-1 text-sm font-semibold text-brand">
+      <Link href="/login" className="rounded px-1 py-1 text-sm font-semibold text-brand-bright">
         Sign in
       </Link>
     );
   }
   return (
     <form action={signOut}>
-      <button className="rounded px-1 py-1 text-sm text-muted hover:text-ink">
+      <button className="rounded px-1 py-1 text-sm text-[#b9b0a8] hover:text-white">
         Sign out
       </button>
     </form>
@@ -43,7 +43,7 @@ async function ChatForUser() {
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex flex-1 flex-col">
-      <header className="sticky top-0 z-20 border-b border-line bg-page/95 backdrop-blur">
+      <header className="sticky top-0 z-20 bg-board">
         <div className="mx-auto w-full max-w-2xl px-4">
           <div className="flex items-center justify-between pt-3">
             <BrandWordmark />

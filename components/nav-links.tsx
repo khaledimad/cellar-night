@@ -25,7 +25,7 @@ function NavRow({ pathname, visitor }: { pathname: string | null; visitor?: bool
             href={visitor && href === "/" ? "/login" : href}
             aria-current={active ? "page" : undefined}
             className={`flex-1 rounded-full py-2.5 text-center text-[15px] font-bold transition-colors ${
-              active ? "bg-ink text-white" : "bg-chip text-muted hover:text-ink"
+              active ? "bg-brand text-white" : "bg-[#333] text-[#cfc8c1] hover:text-white"
             }`}
           >
             {label}
