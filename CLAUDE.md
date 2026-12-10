@@ -6,7 +6,7 @@
 
 Who's at the Cellar is for comedy fans who want to catch their favourite comedians at the Comedy Cellar in New York without checking the lineup page every day. A signed-in user stars comedians, sees only the upcoming shows those comedians are on (each with a link to the Cellar's own booking page), gets an email when a starred comedian is added to a lineup, checks one night with seats left, and can ask a chat about the lineups and the last two years of who played.
 
-A star is the alert. There is no separate favourites list, alert list or settings screen; the only setting is the email frequency switch on My shows.
+A star is the alert by default; the bell on each followed comedian turns emails about them off without unfollowing. There is no separate favourites list, alert list or settings screen; the only global setting is the email frequency switch on My shows.
 
 - Repo: https://github.com/khaledimad/cellar-night
 - Live address: https://www.whosatthecellar.com
@@ -29,7 +29,7 @@ A star is the alert. There is no separate favourites list, alert list or setting
 | `app/auth` | Auth server actions: `signUp`, `signIn`, `signOut` |
 | `app/(app)` | My shows (`/`, signed-in) and All lineups (`/lineups`, open to visitors). The layout mounts the chat panel (`components/chat-panel.tsx`) for signed-in users |
 | `app/api/ask` | The chat: checks the signed-in user, streams the answer as one JSON object per line |
-| `app/unfollow` | "Stop emails about X" page from the alert email; works without sign-in, checked by a signed code |
+| `app/unfollow` | "Stop emails about X" page from the alert email: turns that comedian's bell off and keeps the follow; works without sign-in, checked by a signed code |
 | `app/api/ingest` | Protected refresh route |
 | `app/actions` | Server actions for starring and for the email frequency switch |
 | `components` | UI parts |
@@ -81,7 +81,7 @@ curl -s -X POST "$APP_URL/api/ingest" -H "x-ingest-secret: $INGEST_SECRET"
 | `chat_log` | One chat question: text, tools used, token counts, ok | id |
 | `ingest_runs` | One row per refresh | id |
 
-- A star is the alert subscription.
+- A star is the alert subscription unless `alerts_on` is false. Following again turns it back on.
 - Seat counts sit on the show row and are null until the booking feed has been read. A show is full when `capacity - booked < 1`.
 - The booking link is built by `bookingUrl` from the listed date and billed time, never taken from the lineup feed.
 - `show_date` is the listed date; `starts_at` is the true start in New York (one day later when the billed time is before 5:00 am) and is used only for ordering and "upcoming".

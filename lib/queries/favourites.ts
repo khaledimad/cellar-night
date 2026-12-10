@@ -9,7 +9,8 @@ export type StarredComedian = ComedianRef & {
   alertsOn: boolean;
 };
 
-// Stars a comedian. Starring twice changes nothing.
+// Stars a comedian with emails on. Starring one already followed keeps the
+// follow and turns their emails back on: following says "tell me".
 export async function starComedian(
   userId: string,
   comedianId: number,
@@ -17,7 +18,10 @@ export async function starComedian(
   await db
     .insert(favourites)
     .values({ userId, comedianId })
-    .onConflictDoNothing();
+    .onConflictDoUpdate({
+      target: [favourites.userId, favourites.comedianId],
+      set: { alertsOn: true },
+    });
 }
 
 export async function unstarComedian(

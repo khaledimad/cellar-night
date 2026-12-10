@@ -53,11 +53,7 @@ export function StarredChips({
             <button
               type="submit"
               aria-pressed={c.alertsOn}
-              aria-label={
-                c.alertsOn
-                  ? `Emails on for ${c.name}. Turn off`
-                  : `Emails off for ${c.name}. Turn on`
-              }
+              aria-label={`Emails about ${c.name}`}
               className={`${round} ${c.alertsOn ? "border-brand bg-brand text-white" : "border-line bg-card text-muted"}`}
             >
               <Bell on={c.alertsOn} />
