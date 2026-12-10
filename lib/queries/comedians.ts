@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, gt, lt, notInArray, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gt, inArray, lt, notInArray, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { appearances, comedians, shows } from "@/lib/db/schema";
 import { normalizeName } from "@/lib/names";
@@ -18,12 +18,52 @@ export type SearchOption = ComedianOption & {
   headshotUrl: string | null;
   description: string | null;
   upcoming: number;
+  // Past shows in the last two years, and the date of the latest one.
+  played: number;
+  lastOn: string | null;
 };
+
+export type ComedianHistory = { played: number; lastOn: string | null };
+
+// How often each of these comedians played in the last two years, and when
+// they were last on. Comedians with no past show are left out of the map.
+export async function getComedianHistory(
+  comedianIds: number[],
+): Promise<Map<number, ComedianHistory>> {
+  if (comedianIds.length === 0) return new Map();
+  const rows = await db
+    .select({
+      comedianId: appearances.comedianId,
+      played: sql<number>`count(*)::int`,
+      lastOn: sql<string>`max(${shows.showDate})::text`,
+    })
+    .from(appearances)
+    .innerJoin(shows, eq(shows.id, appearances.showId))
+    .where(
+      and(
+        inArray(appearances.comedianId, comedianIds),
+        sql`${shows.startsAt} <= now()`,
+        sql`${shows.startsAt} > now() - interval '2 years'`,
+      ),
+    )
+    .groupBy(appearances.comedianId);
+  return new Map(rows.map((r) => [r.comedianId, { played: r.played, lastOn: r.lastOn }]));
+}
 
 // The search list: every comedian who has been on a lineup, plus anyone this
 // user follows, each with photo, credits and a count of upcoming shows.
 // Comedians with upcoming shows come first, then alphabetical.
 export async function getSearchOptions(userId: string): Promise<SearchOption[]> {
+  const rows = await searchRows(userId);
+  const history = await getComedianHistory(rows.map((r) => r.id));
+  return rows.map((r) => ({
+    ...r,
+    played: history.get(r.id)?.played ?? 0,
+    lastOn: history.get(r.id)?.lastOn ?? null,
+  }));
+}
+
+async function searchRows(userId: string) {
   // Written with the table name spelled out: inside a sub-query a bare "id"
   // would be ambiguous.
   const upcoming = sql<number>`(

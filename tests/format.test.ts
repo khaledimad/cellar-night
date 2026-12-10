@@ -1,5 +1,17 @@
 import { describe, expect, it } from "vitest";
-import { formatShowDay, tidyCredits } from "@/components/format";
+import { formatShowDay, tidyCredits, lastOnText, playedText } from "@/components/format";
+
+describe("history lines", () => {
+  it("names the month, and the year when it is not this year", () => {
+    expect(lastOnText("2026-04-09", "2026-12-10")).toBe("Last on in April");
+    expect(lastOnText("2025-11-30", "2026-12-10")).toBe("Last on in November 2025");
+  });
+  it("counts times played", () => {
+    expect(playedText(41)).toBe("Played 41 times in 2 years");
+    expect(playedText(1)).toBe("Played 1 time in 2 years");
+    expect(playedText(0)).toBe("");
+  });
+});
 
 describe("tidyCredits", () => {
   it("turns the club's capitals into readable text and drops a leading FROM", () => {

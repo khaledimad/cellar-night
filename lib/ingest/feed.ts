@@ -55,14 +55,14 @@ export function cleanRoomName(raw: string): string {
     .trim();
 }
 
-function absolute(url: string | undefined): string | null {
+export function absolute(url: string | undefined | null): string | null {
   if (!url) return null;
   return url.startsWith("/") ? `${SITE}${url}` : url;
 }
 
 // The instant a show starts. A billed time before 5:00 am belongs to the
 // night before, so it falls on the next calendar day.
-function startOf(showDate: string, showTime: string): Date {
+export function startOf(showDate: string, showTime: string): Date {
   const instant = new Date(nyEpochSeconds(showDate, showTime) * 1000);
   const match = showTime.trim().toLowerCase().match(/^(\d{1,2})(?::\d{2})?\s*(am|pm)?/);
   let hour = Number(match?.[1] ?? 12);
