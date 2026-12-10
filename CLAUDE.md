@@ -6,7 +6,7 @@
 
 Who's at the Cellar is for comedy fans who want to catch their favourite comedians at the Comedy Cellar in New York without checking the lineup page every day. A signed-in user stars comedians, sees only the upcoming shows those comedians are on (each with a link to the Cellar's own booking page), gets an email when a starred comedian is added to a lineup, checks one night with seats left, and can ask a chat about the lineups and the last two years of who played.
 
-A star is the alert. There is no separate favourites list, alert list or settings screen.
+A star is the alert. There is no separate favourites list, alert list or settings screen; the only setting is the email frequency switch on My shows.
 
 - Repo: https://github.com/khaledimad/cellar-night
 - Live address: https://www.whosatthecellar.com
@@ -48,7 +48,7 @@ A star is the alert. There is no separate favourites list, alert list or setting
 | `lib/health` | Stale check: threshold from the last 14 days of refresh gaps |
 | `lib/ops` | `notifyOwner`, the email to the app owner about a problem |
 | `app/api/health` | Protected health route: 503 and an owner email when lineups are stale |
-| `.github/workflows` | The timed refresh and the hourly watchdog |
+| `.github/workflows` | The backup refresh timer and the hourly watchdog |
 
 Tables are defined in `lib/db/schema.ts`; migrations live in `drizzle/`.
 
@@ -97,7 +97,7 @@ curl -s -X POST "$APP_URL/api/ingest" -H "x-ingest-secret: $INGEST_SECRET"
 - Tables are never read from the browser; nothing uses the Supabase data API.
 - Ingest upserts, and removes an appearance only when the show's lineup came back with names and no longer lists that comedian; a second run with no feed change adds and removes 0 rows.
 - Name matching goes through `normalizeName`; no fuzzy matching.
-- Shows before today are history (two years, loaded once). Every query for pages or alerts filters to upcoming shows; a new query must say which side it reads.
+- Shows that have started are history (two years, loaded once). Every query for pages or alerts filters to upcoming shows; a new query must say which side it reads.
 - The chat may draw a show card only for a show id that `search_shows` or `my_shows` returned in the same answer.
 - Stop-email links are signed with `INGEST_SECRET`; rotating it breaks links already sent.
 - A signed-out call to an `/api/` path gets a 401 from `proxy.ts`, not a redirect.

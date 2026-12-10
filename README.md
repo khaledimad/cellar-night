@@ -12,8 +12,8 @@ The Cellar posts its lineups a few days ahead and they change often. Finding out
 ## What works
 
 - **Sign up, sign in and sign out** with email and password. Every page except the login page needs a signed-in user.
-- **My shows.** Search every comedian who has played the Cellar in the last two years, each with photo, credits and how many upcoming shows they are on. Follow one and see only the upcoming shows your comedians are on, each with a Book button that opens the Cellar's own booking page for that show. Sold-out shows can be hidden. Secret pop-up shows can be followed like a comedian. A name that is not billed yet can be followed anyway.
-- **Alert email.** Following is the alert. When a comedian you follow is added to a lineup, you get one email, with a section per comedian and a card per new show: date, time, room, seats left and a Reserve button. A switch on My shows picks Right away or Once a day (9 am New York; a show starting within 24 hours is still sent at once). Each section has a "Stop emails about" link that works in one tap without signing in. The same show is never sent twice.
+- **My shows.** Search every comedian in the lineups held (two years loaded), each with photo, credits and how many upcoming shows they are on. Follow one and see only the upcoming shows your comedians are on, each with a Book button that opens the Cellar's own booking page for that show. Sold-out shows can be hidden. Secret pop-up shows can be followed like a comedian. A name that is not billed yet can be followed anyway.
+- **Alert email.** Following is the alert. When a comedian you follow is added to a lineup, you get one email, with a section per comedian and a card per new show: date, time, room, seats left and a Reserve button (Standby details when the show is full). A switch on My shows picks Right away or Once a day (9 am New York; a show starting within 24 hours is still sent at once). Each section has a "Stop emails about" link that works without signing in: open it, then press one button. The same show is never sent twice.
 - **All lineups.** One night at a time for every date with a posted show: each show with seats left and a Book button, and every comedian on it with photo, credits, how often they played in two years, and a star to follow. A switch hides sold-out shows.
 - **Ask the Cellar.** A chat that opens from the corner of every page and keeps the conversation while you move between tabs. Answers appear as they are written. It answers questions about the upcoming lineups ("who is on Wednesday with seats left?") and about the last two years ("how often does Michael Che play?", "who are the regulars?"), can follow a comedian for you, and shows the shows it recommends as cards with seats left and a Book button. "Plan my night" is one tap. It answers only from the database and can only show a show it has just looked up. Every question is saved with the look-ups used and the token counts; the limit is 20 questions an hour per user.
 - **Two years of history.** Lineups back to December 2024 were loaded from an earlier collector, so the search list, the lineups and the chat know who played, when and how often.
@@ -57,7 +57,7 @@ curl -X POST "$APP_URL/api/ingest" -H "x-ingest-secret: $INGEST_SECRET"
 
 Tests: `npx vitest run`. Type check: `npx tsc --noEmit`.
 
-The scheduled refresh is `.github/workflows/refresh.yml`; it needs the repo secrets `APP_URL` and `INGEST_SECRET`.
+The backup refresh timer is `.github/workflows/refresh.yml`; it needs the repo secrets `APP_URL` and `INGEST_SECRET`.
 
 ## Data model
 
