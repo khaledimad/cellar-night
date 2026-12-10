@@ -193,7 +193,7 @@ ${stop}
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:${COLOR.outer};">
 <tr><td align="center" style="padding:16px 10px;">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:560px;width:100%;background:${COLOR.page};border:1px solid ${COLOR.line};border-radius:16px;font-family:${FONT};color:${COLOR.text};">
-<tr><td style="padding:16px 20px;border-bottom:1px solid ${COLOR.line};font-size:17px;font-weight:bold;">Who's at the <span style="color:${COLOR.accent};">Cellar</span></td></tr>
+<tr><td style="padding:16px 20px;background:#1b1b1b;border-radius:15px 15px 0 0;font-size:18px;font-weight:bold;color:#ffffff;">Who's at the <span style="color:#ff5a4d;">Cellar</span></td></tr>
 <tr><td style="padding:20px 20px 0 20px;">
 <div style="font-size:12px;font-weight:bold;letter-spacing:1.5px;text-transform:uppercase;color:${COLOR.accent};">Just added</div>
 <div style="font-size:24px;line-height:1.2;font-weight:bold;color:${COLOR.text};padding-top:6px;">${escapeHtml(headline)}</div>

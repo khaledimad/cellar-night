@@ -9,6 +9,8 @@
   --chip: #f1e9df;
   --brand: #d93a2b;
   --brand-soft: #fdebe7;
+  --brand-bright: #ff5a4d;
+  --board: #1b1b1b;
   --gold: #f2a51e;
   --good: #1f7a4d;
   color-scheme: light;
@@ -23,6 +25,8 @@
   --color-chip: var(--chip);
   --color-brand: var(--brand);
   --color-brand-soft: var(--brand-soft);
+  --color-brand-bright: var(--brand-bright);
+  --color-board: var(--board);
   --color-gold: var(--gold);
   --color-good: var(--good);
 
@@ -32,6 +36,7 @@
   --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, monospace;
   --font-marker: var(--font-permanent-marker), cursive;
+  --font-display: var(--font-dm-serif), Georgia, serif;
 }
 
 @layer base {
