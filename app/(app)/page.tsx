@@ -64,6 +64,10 @@ async function MyShows({ searchParams }: { searchParams: SearchParams }) {
           <section>
             <h2 className="eyebrow">You follow</h2>
             <StarredChips starred={starred} />
+            <p className="mt-2 text-sm text-muted">
+              We email {user.email || "you"} when one of them is added to a
+              lineup.
+            </p>
           </section>
           <section className="flex flex-col gap-2">
             <div className="flex items-center justify-between">
@@ -78,15 +82,18 @@ async function MyShows({ searchParams }: { searchParams: SearchParams }) {
               <MyShowList shows={visible} />
             )}
           </section>
+          <Popular exclude={starred.map((c) => c.id)} />
         </>
       )}
     </>
   );
 }
 
-// First visit: the comedians on the most shows this week, one tap to follow.
-async function Popular() {
-  const top = await getTopComedians();
+// The comedians on the most shows this week, one tap to follow; those already
+// followed are left out.
+async function Popular({ exclude = [] }: { exclude?: number[] }) {
+  const skip = new Set(exclude);
+  const top = (await getTopComedians()).filter((c) => !skip.has(c.id));
   if (top.length === 0) return null;
   return (
     <section className="flex flex-col gap-2">

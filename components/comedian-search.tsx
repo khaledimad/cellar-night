@@ -8,6 +8,7 @@ import {
 } from "@/app/actions/favourites";
 import { Avatar } from "@/components/avatar";
 import { tidyCredits } from "@/components/format";
+import { normalizeName } from "@/lib/names";
 
 type Option = {
   id: number;
@@ -32,6 +33,8 @@ export function ComedianSearch({
   const [open, setOpen] = useState(false);
   const [all, setAll] = useState<Option[] | null>(null);
   const [notice, setNotice] = useState("");
+  // The comedian the notice is about; it goes away if they are unfollowed.
+  const [noticeId, setNoticeId] = useState<number | null>(null);
   const [pending, startTransition] = useTransition();
   const box = useRef<HTMLDivElement>(null);
   const typed = text.trim();
@@ -63,8 +66,9 @@ export function ComedianSearch({
             o.nameNorm.includes(lowered),
         );
 
-  function done(message: string) {
+  function done(message: string, id: number | null = null) {
     setNotice(message);
+    setNoticeId(id);
     setText("");
     setOpen(false);
   }
@@ -72,7 +76,7 @@ export function ComedianSearch({
   function star(option: Option) {
     startTransition(async () => {
       await starComedianAction(option.id);
-      done(`Following ${option.name}. We will email you when they are added.`);
+      done(`Following ${option.name}. We will email you when they are added.`, option.id);
     });
   }
 
@@ -88,6 +92,10 @@ export function ComedianSearch({
   }
 
   const starred = new Set(starredIds);
+  const showNotice = notice && (noticeId === null || starred.has(noticeId));
+  const typedNorm = normalizeName(typed);
+  const exactMatch =
+    results !== null && results.some((o) => o.nameNorm === typedNorm);
   const row =
     "flex w-full items-center gap-3 px-3 py-2.5 text-left hover:bg-page disabled:opacity-70";
 
@@ -158,7 +166,7 @@ export function ComedianSearch({
         }}
         className="w-full rounded-2xl border-2 border-ink bg-card px-4 py-3.5 text-base"
       />
-      {notice && (
+      {showNotice && (
         <p aria-live="polite" className="mt-2 text-sm font-semibold text-good">
           {notice}
         </p>
@@ -200,7 +208,7 @@ export function ComedianSearch({
               </button>
             </li>
           )}
-          {typed && results !== null && (
+          {typed && results !== null && !exactMatch && (
             <li>
               <button
                 type="button"

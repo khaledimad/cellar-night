@@ -15,12 +15,12 @@ export function StarredChips({
           <Avatar name={c.name} src={c.headshotUrl} size="lg" ring className="mx-auto" />
           <form
             action={unstarComedianAction.bind(null, c.id)}
-            className="absolute -top-1.5 right-0"
+            className="absolute -right-1 -top-2"
           >
             <button
               type="submit"
               aria-label={`Stop following ${c.name}`}
-              className="flex h-6 w-6 items-center justify-center rounded-full border border-line bg-card text-sm leading-none text-muted shadow-sm hover:text-brand"
+              className="relative flex h-7 w-7 items-center justify-center rounded-full border border-line bg-card text-base leading-none text-muted shadow-sm before:absolute before:-inset-2 before:content-[''] hover:text-brand"
             >
               &times;
             </button>
