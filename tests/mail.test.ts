@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { mailSettings } from "@/lib/mail";
+import { mailSettings, ownerMailSettings } from "@/lib/mail";
 
 describe("mailSettings: which account sends the app's email", () => {
   it("uses the site's own address when the sending service is set up", () => {
@@ -30,5 +30,23 @@ describe("mailSettings: which account sends the app's email", () => {
   it("is null when nothing is set up", () => {
     expect(mailSettings({})).toBeNull();
     expect(mailSettings({ GMAIL_SMTP_USER: "a@gmail.com" })).toBeNull();
+  });
+});
+
+describe("ownerMailSettings: which account sends problem emails to the owner", () => {
+  it("stays on Gmail when both are set up", () => {
+    const m = ownerMailSettings({
+      RESEND_API_KEY: "re_x",
+      MAIL_FROM: "alerts@whosatthecellar.com",
+      GMAIL_SMTP_USER: "someone@gmail.com",
+      GMAIL_APP_PASSWORD: "p",
+    });
+    expect(m?.transport).toMatchObject({ service: "gmail" });
+    expect(m?.ownerTo).toBe("someone@gmail.com");
+  });
+  it("uses the sending service when Gmail is not set up", () => {
+    const m = ownerMailSettings({ RESEND_API_KEY: "k", MAIL_FROM: "alerts@x.com", OWNER_EMAIL: "me@x.com" });
+    expect(m?.transport).toMatchObject({ host: "smtp.resend.com" });
+    expect(m?.ownerTo).toBe("me@x.com");
   });
 });

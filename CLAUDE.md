@@ -117,8 +117,8 @@ curl -s -X POST "$APP_URL/api/ingest" -H "x-ingest-secret: $INGEST_SECRET"
 | `ANTHROPIC_API_KEY` | Claude API key for the chat |
 | `INGEST_SECRET` | Secret the refresh route expects in `x-ingest-secret` |
 | `RESEND_API_KEY` | Key for Resend, the service that sends the email |
-| `MAIL_FROM` | Address the email comes from (`alerts@whosatthecellar.com`). Used only when `RESEND_API_KEY` is also set |
-| `GMAIL_SMTP_USER` | Gmail account: the fallback sender when the two above are unset, and where owner problem emails go by default |
+| `MAIL_FROM` | Address the alert email comes from, the bare address only (`alerts@whosatthecellar.com`). Used only when `RESEND_API_KEY` is also set |
+| `GMAIL_SMTP_USER` | Gmail account: sends owner problem emails (and receives them by default), and is the fallback sender for alerts when the two above are unset |
 | `GMAIL_APP_PASSWORD` | App password for that account |
 | `OWNER_EMAIL` | Optional. Where owner problem emails go; defaults to `GMAIL_SMTP_USER` |
 | `APP_URL` | Public address of the app |

@@ -40,6 +40,16 @@ export function mailSettings(env: Env = process.env): MailSettings | null {
   return null;
 }
 
+// The account for problem emails to the owner. Gmail when it is set up, so a
+// full quota or an outage at the sending service cannot hide the problem; the
+// owner is the only reader, so the Gmail address showing there is fine.
+export function ownerMailSettings(env: Env = process.env): MailSettings | null {
+  const { RESEND_API_KEY: _key, MAIL_FROM: _from, ...gmailOnly } = env;
+  void _key;
+  void _from;
+  return mailSettings(gmailOnly) ?? mailSettings(env);
+}
+
 export function mailer(settings: MailSettings): Transporter {
   return nodemailer.createTransport(settings.transport);
 }
