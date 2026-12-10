@@ -25,3 +25,28 @@ describe("normalizeName", () => {
     expect(normalizeName("Chris Rock")).not.toBe(normalizeName("Chris Roach"));
   });
 });
+
+import { droppedComedianIds, isPlaceholderName } from "@/lib/names";
+
+describe("isPlaceholderName", () => {
+  it("catches the club's placeholder text", () => {
+    expect(isPlaceholderName(normalizeName("MORE TO BE ANNOUNCED"))).toBe(true);
+    expect(isPlaceholderName(normalizeName("T.B.A."))).toBe(true);
+  });
+  it("leaves real names alone", () => {
+    expect(isPlaceholderName(normalizeName("Ryan Hamilton"))).toBe(false);
+    expect(isPlaceholderName(normalizeName("Super Secret Pop Up"))).toBe(false);
+  });
+});
+
+describe("droppedComedianIds", () => {
+  it("returns the stored comedians the lineup no longer lists", () => {
+    expect(droppedComedianIds([1, 2, 3], [1, 3])).toEqual([2]);
+  });
+  it("removes nothing when the lineup still lists everyone", () => {
+    expect(droppedComedianIds([1, 2], [2, 1, 5])).toEqual([]);
+  });
+  it("removes nothing when the page came back empty", () => {
+    expect(droppedComedianIds([1, 2, 3], [])).toEqual([]);
+  });
+});

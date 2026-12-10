@@ -4,9 +4,8 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 const LINKS = [
-  { href: "/", label: "My Comedians" },
-  { href: "/tonight", label: "Lineups" },
-  { href: "/ask", label: "Ask the Cellar" },
+  { href: "/", label: "My shows" },
+  { href: "/lineups", label: "All lineups" },
 ];
 
 function isActive(pathname: string | null, href: string) {
@@ -16,10 +15,7 @@ function isActive(pathname: string | null, href: string) {
 
 function NavRow({ pathname }: { pathname: string | null }) {
   return (
-    <nav
-      aria-label="Pages"
-      className="nav-scroll flex min-w-0 flex-1 gap-4 overflow-x-auto whitespace-nowrap text-[13px] font-medium sm:gap-6 sm:text-sm"
-    >
+    <nav aria-label="Pages" className="flex gap-2 pb-3 pt-2">
       {LINKS.map(({ href, label }) => {
         const active = isActive(pathname, href);
         return (
@@ -27,10 +23,8 @@ function NavRow({ pathname }: { pathname: string | null }) {
             key={href}
             href={href}
             aria-current={active ? "page" : undefined}
-            className={`border-b-2 py-3.5 transition-colors ${
-              active
-                ? "border-neon text-chalk"
-                : "border-transparent text-dim hover:text-chalk"
+            className={`flex-1 rounded-full py-2.5 text-center text-[15px] font-bold transition-colors ${
+              active ? "bg-ink text-white" : "bg-chip text-muted hover:text-ink"
             }`}
           >
             {label}
@@ -48,4 +42,18 @@ export function NavLinks() {
 // Shown while the current page is not known yet: same links, none marked.
 export function NavLinksFallback() {
   return <NavRow pathname={null} />;
+}
+
+// The chat, one tap away on every page except the chat itself.
+export function AskButton() {
+  const pathname = usePathname();
+  if (pathname?.startsWith("/ask")) return null;
+  return (
+    <Link
+      href="/ask"
+      className="fixed bottom-4 right-4 z-30 rounded-full bg-ink px-5 py-3 text-[15px] font-bold text-white shadow-lg shadow-black/25"
+    >
+      Ask the Cellar
+    </Link>
+  );
 }

@@ -27,6 +27,9 @@ export function shouldRefresh(
 
 // Runs a refresh when the data is old. Never throws. Returns whether it ran.
 export async function refreshIfOld(): Promise<boolean> {
+  // A local copy pointed at the live database sets this so that looking at a
+  // page never starts a refresh or sends email.
+  if (process.env.REFRESH_ON_VISIT === "off") return false;
   try {
     const [good] = await db
       .select({ at: max(ingestRuns.finishedAt) })

@@ -18,16 +18,37 @@ export function StarToggle({
     comedianId,
   );
   return (
-    <form action={action} className="inline">
+    <form action={action} className="shrink-0">
       <button
         type="submit"
-        aria-label={starred ? `Unstar ${name}` : `Star ${name}`}
+        aria-label={starred ? `Stop following ${name}` : `Follow ${name}`}
         aria-pressed={starred}
-        className={`px-1 text-lg leading-none ${
-          starred ? "text-amber-400" : "text-zinc-400 hover:text-amber-400"
+        className={`flex h-11 w-11 items-center justify-center rounded-full text-2xl leading-none ${
+          starred ? "text-gold" : "text-[#d8cbbd] hover:text-gold"
         }`}
       >
-        {starred ? "★" : "☆"}
+        ★
+      </button>
+    </form>
+  );
+}
+
+// A Follow pill for lists where the action needs words.
+export function FollowButton({
+  comedianId,
+  name,
+}: {
+  comedianId: number;
+  name: string;
+}) {
+  return (
+    <form action={starComedianAction.bind(null, comedianId)} className="shrink-0">
+      <button
+        type="submit"
+        aria-label={`Follow ${name}`}
+        className="rounded-full border-[1.5px] border-brand bg-card px-3 py-1.5 text-[13px] font-bold text-brand"
+      >
+        ☆ Follow
       </button>
     </form>
   );

@@ -2,7 +2,11 @@
 
 import { revalidatePath } from "next/cache";
 import { getCurrentUser } from "@/components/session";
-import { getAllComedians, searchComedians } from "@/lib/queries/comedians";
+import {
+  getSearchOptions,
+  searchComedians,
+  type SearchOption,
+} from "@/lib/queries/comedians";
 import {
   followByName,
   starComedian,
@@ -11,7 +15,7 @@ import {
 
 function refresh() {
   revalidatePath("/");
-  revalidatePath("/tonight");
+  revalidatePath("/lineups");
 }
 
 export async function starComedianAction(comedianId: number): Promise<void> {
@@ -45,9 +49,7 @@ export async function searchComediansAction(
   return searchComedians(String(text).slice(0, 100));
 }
 
-export async function listAllComediansAction(): Promise<
-  { id: number; name: string; nameNorm: string }[]
-> {
-  await getCurrentUser();
-  return getAllComedians();
+export async function listAllComediansAction(): Promise<SearchOption[]> {
+  const user = await getCurrentUser();
+  return getSearchOptions(user.id);
 }

@@ -1,4 +1,4 @@
-import { eq, sql } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import {
   appearances,
@@ -7,7 +7,11 @@ import {
   rooms,
   shows,
 } from "@/lib/db/schema";
-import { normalizeName } from "@/lib/names";
+import {
+  droppedComedianIds,
+  isPlaceholderName,
+  normalizeName,
+} from "@/lib/names";
 import { sendAlerts } from "@/lib/alerts";
 import { cleanRoomName, fetchDate, parseShows, type ParsedShow } from "./feed";
 
@@ -77,9 +81,10 @@ async function saveShows(parsed: ParsedShow[]): Promise<number[]> {
       .returning({ id: shows.id });
 
     const seen = new Set<string>();
+    const listedIds: number[] = [];
     for (const c of show.comedians) {
       const nameNorm = normalizeName(c.name);
-      if (!nameNorm || seen.has(nameNorm)) continue;
+      if (!nameNorm || seen.has(nameNorm) || isPlaceholderName(nameNorm)) continue;
       seen.add(nameNorm);
 
       const [comedian] = await db
@@ -101,6 +106,7 @@ async function saveShows(parsed: ParsedShow[]): Promise<number[]> {
           },
         })
         .returning({ id: comedians.id });
+      listedIds.push(comedian.id);
 
       const inserted = await db
         .insert(appearances)
@@ -114,6 +120,27 @@ async function saveShows(parsed: ParsedShow[]): Promise<number[]> {
         })
         .returning({ id: appearances.id });
       for (const row of inserted) added.push(row.id);
+    }
+
+    // Take off anyone the lineup no longer lists (dropped, or a placeholder
+    // saved by an earlier version).
+    const stored = await db
+      .select({ comedianId: appearances.comedianId })
+      .from(appearances)
+      .where(eq(appearances.showId, saved.id));
+    const dropped = droppedComedianIds(
+      stored.map((r) => r.comedianId),
+      listedIds,
+    );
+    if (dropped.length > 0) {
+      await db
+        .delete(appearances)
+        .where(
+          and(
+            eq(appearances.showId, saved.id),
+            inArray(appearances.comedianId, dropped),
+          ),
+        );
     }
   }
 

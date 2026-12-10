@@ -22,7 +22,7 @@ function linkify(text: string) {
         href={part}
         target="_blank"
         rel="noopener noreferrer"
-        className="break-all text-blue-700 underline"
+        className="btn-brand my-1"
       >
         Book this show
       </a>
@@ -64,7 +64,7 @@ export function Chat() {
               key={e}
               type="button"
               onClick={() => send(e)}
-              className="rounded border border-zinc-300 px-3 py-1 text-left text-sm"
+              className="rounded-full border border-line bg-card px-4 py-2 text-left text-sm"
             >
               {e}
             </button>
@@ -81,7 +81,7 @@ export function Chat() {
             setError("");
           }}
           disabled={pending}
-          className="self-end rounded border border-zinc-300 px-3 py-1 text-sm disabled:opacity-50"
+          className="btn-ghost self-end disabled:opacity-50"
         >
           New chat
         </button>
@@ -93,18 +93,18 @@ export function Chat() {
             key={i}
             className={
               m.role === "user"
-                ? "self-end rounded bg-zinc-100 px-3 py-2 text-sm"
-                : "whitespace-pre-wrap text-sm"
+                ? "self-end rounded-2xl bg-ink px-4 py-2 text-[15px] text-white"
+                : "card whitespace-pre-wrap text-[15px]"
             }
           >
             {m.role === "assistant" ? linkify(m.content) : m.content}
           </li>
         ))}
-        {pending && <li className="text-sm text-zinc-500">Thinking</li>}
+        {pending && <li className="text-sm text-muted">Thinking</li>}
       </ul>
 
       {error && (
-        <p role="alert" className="text-sm text-red-600">
+        <p role="alert" className="text-sm text-brand">
           {error}
         </p>
       )}
@@ -122,12 +122,12 @@ export function Chat() {
           maxLength={500}
           placeholder="Ask about the lineups"
           aria-label="Your question"
-          className="min-w-0 flex-1 rounded border border-zinc-300 bg-transparent px-3 py-2 text-sm"
+          className="min-w-0 flex-1 rounded-2xl border-2 border-ink bg-card px-4 py-3 text-base"
         />
         <button
           type="submit"
           disabled={pending || !text.trim()}
-          className="rounded border border-zinc-300 px-3 py-2 text-sm disabled:opacity-50"
+          className="btn-brand disabled:opacity-50"
         >
           Ask
         </button>

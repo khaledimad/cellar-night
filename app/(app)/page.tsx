@@ -1,9 +1,11 @@
 import { Suspense } from "react";
-import { ListHideSwitch } from "@/components/list-hide-switch";
+import { Avatar } from "@/components/avatar";
 import { ComedianSearch } from "@/components/comedian-search";
+import { tidyCredits } from "@/components/format";
+import { ListHideSwitch } from "@/components/list-hide-switch";
 import { MyShowList } from "@/components/my-show-list";
 import { getCurrentUser } from "@/components/session";
-import { StarToggle } from "@/components/star-toggle";
+import { FollowButton } from "@/components/star-toggle";
 import { StarredChips } from "@/components/starred-chips";
 import { getTopComedians } from "@/lib/queries/comedians";
 import { getStarred } from "@/lib/queries/favourites";
@@ -12,29 +14,35 @@ import { getMyShows } from "@/lib/queries/shows";
 
 type SearchParams = Promise<{ [key: string]: string | string[] | undefined }>;
 
-export default function MyComediansPage({
+export default function MyShowsPage({
   searchParams,
 }: {
   searchParams: SearchParams;
 }) {
   return (
-    <div className="flex flex-col gap-6">
-      <h1 className="text-2xl font-semibold">My Comedians</h1>
-      <Suspense fallback={<p className="text-sm text-zinc-500">Loading</p>}>
-        <MyComedians searchParams={searchParams} />
+    <div className="flex flex-col gap-5">
+      <div>
+        <h1 className="text-[26px] font-extrabold leading-tight tracking-tight">
+          Follow a comedian.
+          <br />
+          We email you when they&rsquo;re on.
+        </h1>
+        <p className="mt-1 text-muted">Then book in one tap.</p>
+      </div>
+      <Suspense fallback={<p className="text-sm text-muted">Loading</p>}>
+        <MyShows searchParams={searchParams} />
       </Suspense>
     </div>
   );
 }
 
-async function MyComedians({ searchParams }: { searchParams: SearchParams }) {
+async function MyShows({ searchParams }: { searchParams: SearchParams }) {
   const params = await searchParams;
   const rawHide = params.hide;
   const hide = (Array.isArray(rawHide) ? rawHide[0] : rawHide) === "1";
   const user = await getCurrentUser();
-  const [starred, top, shows] = await Promise.all([
+  const [starred, shows] = await Promise.all([
     getStarred(user.id),
-    getTopComedians(),
     getMyShows(user.id),
   ]);
 
@@ -44,47 +52,28 @@ async function MyComedians({ searchParams }: { searchParams: SearchParams }) {
 
   return (
     <>
-      <p className="text-sm text-zinc-600 dark:text-zinc-400">
-        We email you when one of them is added to a lineup.
-      </p>
       <ComedianSearch
         starredIds={starred.map((c) => c.id)}
         secretStarred={starred.some((c) => c.nameNorm === "super secret pop up")}
       />
 
       {starred.length === 0 ? (
-        <section className="flex flex-col gap-3">
-          <p>
-            Star a comedian to see the shows they are on.
-          </p>
-          {top.length > 0 && (
-            <>
-              <h2 className="text-sm font-medium text-zinc-600 dark:text-zinc-400">
-                On the most shows this week
-              </h2>
-              <ul className="flex flex-col">
-                {top.map((c) => (
-                  <li key={c.id} className="flex items-center justify-between">
-                    <span>{c.name}</span>
-                    <StarToggle comedianId={c.id} name={c.name} starred={false} />
-                  </li>
-                ))}
-              </ul>
-            </>
-          )}
-        </section>
+        <Popular />
       ) : (
         <>
-          <StarredChips starred={starred} />
+          <section>
+            <h2 className="eyebrow">You follow</h2>
+            <StarredChips starred={starred} />
+          </section>
           <section className="flex flex-col gap-2">
-            <h2 className="text-lg font-semibold">Your comedians are on</h2>
-            {shows.some((s) => s.capacity !== null) && (
-              <ListHideSwitch href={hide ? "/" : "/?hide=1"} hide={hide} />
-            )}
+            <div className="flex items-center justify-between">
+              <h2 className="eyebrow">Your next shows</h2>
+              {shows.some((s) => s.capacity !== null) && (
+                <ListHideSwitch href={hide ? "/" : "/?hide=1"} hide={hide} />
+              )}
+            </div>
             {hide && visible.length === 0 && shows.length > 0 ? (
-              <p className="text-sm text-zinc-600 dark:text-zinc-400">
-                Every show is sold out.
-              </p>
+              <p className="card text-sm text-muted">Every show is sold out.</p>
             ) : (
               <MyShowList shows={visible} />
             )}
@@ -92,5 +81,33 @@ async function MyComedians({ searchParams }: { searchParams: SearchParams }) {
         </>
       )}
     </>
+  );
+}
+
+// First visit: the comedians on the most shows this week, one tap to follow.
+async function Popular() {
+  const top = await getTopComedians();
+  if (top.length === 0) return null;
+  return (
+    <section className="flex flex-col gap-2">
+      <h2 className="eyebrow">On the most shows this week</h2>
+      <ul className="card flex flex-col divide-y divide-line py-1">
+        {top.map((c) => (
+          <li key={c.id} className="flex items-center gap-3 py-2.5">
+            <Avatar name={c.name} src={c.headshotUrl} />
+            <div className="min-w-0 flex-1">
+              <p className="text-[15px] font-bold">{c.name}</p>
+              <p className="truncate text-[13px] text-muted">
+                {tidyCredits(c.description)}
+              </p>
+              <p className="text-xs font-bold text-good">
+                On {c.shows} {c.shows === 1 ? "show" : "shows"} this week
+              </p>
+            </div>
+            <FollowButton comedianId={c.id} name={c.name} />
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }

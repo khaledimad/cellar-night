@@ -37,11 +37,14 @@ export type LineupEntry = {
   comedianId: number;
   name: string;
   description: string | null;
+  headshotUrl: string | null;
   position: number;
 };
 
+export type Person = { name: string; headshotUrl: string | null };
+
 export type ShowWithLineup = ShowRow & { lineup: LineupEntry[] };
-export type MyShow = ShowRow & { names: string[] };
+export type MyShow = ShowRow & { names: string[]; people: Person[] };
 
 const showColumns = {
   id: shows.id,
@@ -61,6 +64,7 @@ async function attachLineups(rows: ShowRow[]): Promise<ShowWithLineup[]> {
       comedianId: comedians.id,
       name: comedians.name,
       description: comedians.description,
+      headshotUrl: comedians.headshotUrl,
       position: appearances.position,
     })
     .from(appearances)
@@ -89,6 +93,7 @@ export async function getMyShows(userId: string): Promise<MyShow[]> {
     .select({
       ...showColumns,
       comedianName: comedians.name,
+      headshotUrl: comedians.headshotUrl,
     })
     .from(shows)
     .innerJoin(rooms, eq(rooms.id, shows.roomId))
@@ -106,14 +111,15 @@ export async function getMyShows(userId: string): Promise<MyShow[]> {
 
   const out: MyShow[] = [];
   const index = new Map<number, MyShow>();
-  for (const { comedianName, ...show } of rows) {
+  for (const { comedianName, headshotUrl, ...show } of rows) {
     let entry = index.get(show.id);
     if (!entry) {
-      entry = { ...show, names: [] };
+      entry = { ...show, names: [], people: [] };
       index.set(show.id, entry);
       out.push(entry);
     }
     entry.names.push(comedianName);
+    entry.people.push({ name: comedianName, headshotUrl });
   }
   return out;
 }

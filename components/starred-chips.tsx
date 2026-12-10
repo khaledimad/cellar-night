@@ -1,28 +1,31 @@
 import { unstarComedianAction } from "@/app/actions/favourites";
+import { Avatar } from "@/components/avatar";
 
+// The comedians this user follows, as photos. The small x stops following.
 export function StarredChips({
   starred,
 }: {
-  starred: { id: number; name: string }[];
+  starred: { id: number; name: string; headshotUrl: string | null }[];
 }) {
   if (starred.length === 0) return null;
   return (
-    <ul className="flex flex-wrap gap-2">
+    <ul className="no-scrollbar -mx-4 flex gap-3 overflow-x-auto px-4 pb-1 pt-2">
       {starred.map((c) => (
-        <li
-          key={c.id}
-          className="flex items-center gap-1 rounded-full border border-zinc-300 py-1 pl-3 pr-1 text-sm dark:border-zinc-700"
-        >
-          <span>{c.name}</span>
-          <form action={unstarComedianAction.bind(null, c.id)}>
+        <li key={c.id} className="relative w-[68px] shrink-0 text-center">
+          <Avatar name={c.name} src={c.headshotUrl} size="lg" ring className="mx-auto" />
+          <form
+            action={unstarComedianAction.bind(null, c.id)}
+            className="absolute -top-1.5 right-0"
+          >
             <button
               type="submit"
-              aria-label={`Remove ${c.name}`}
-              className="rounded-full px-2 text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900 dark:hover:bg-zinc-800 dark:hover:text-zinc-100"
+              aria-label={`Stop following ${c.name}`}
+              className="flex h-6 w-6 items-center justify-center rounded-full border border-line bg-card text-sm leading-none text-muted shadow-sm hover:text-brand"
             >
               &times;
             </button>
           </form>
+          <span className="mt-1 block text-xs leading-tight">{c.name}</span>
         </li>
       ))}
     </ul>

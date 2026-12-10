@@ -4,6 +4,7 @@ import { appearances, comedians, favourites, shows } from "@/lib/db/schema";
 import { normalizeName } from "@/lib/names";
 
 export type ComedianRef = { id: number; name: string; nameNorm: string };
+export type StarredComedian = ComedianRef & { headshotUrl: string | null };
 
 // Stars a comedian. Starring twice changes nothing.
 export async function starComedian(
@@ -28,12 +29,13 @@ export async function unstarComedian(
 }
 
 // The user's starred comedians, most recently starred first.
-export async function getStarred(userId: string): Promise<ComedianRef[]> {
+export async function getStarred(userId: string): Promise<StarredComedian[]> {
   return db
     .select({
       id: comedians.id,
       name: comedians.name,
       nameNorm: comedians.nameNorm,
+      headshotUrl: comedians.headshotUrl,
     })
     .from(favourites)
     .innerJoin(comedians, eq(comedians.id, favourites.comedianId))

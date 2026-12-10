@@ -12,16 +12,17 @@ The Cellar posts its lineups a few days ahead and they change often. Finding out
 ## What works
 
 - **Sign up, sign in and sign out** with email and password. Every page except the login page needs a signed-in user.
-- **My Comedians.** Browse every billed comedian in alphabetical order or search, star a comedian, and see only the upcoming shows your comedians are on, each with a link to the Cellar's own booking page for that show. A show with several of your comedians is marked with a star for each, and sold-out shows can be hidden. Secret pop-up shows can be starred like a comedian. A name that is not billed yet can be followed anyway.
+- **My shows.** Search every comedian who has been on a lineup, each with photo, credits and how many upcoming shows they are on. Follow one and see only the upcoming shows your comedians are on, each with a Book button that opens the Cellar's own booking page for that show. Sold-out shows can be hidden. Secret pop-up shows can be followed like a comedian. A name that is not billed yet can be followed anyway.
 - **Alert email.** A star is the alert. When a starred comedian is added to a lineup, you get one email per refresh, grouped by comedian, with the date, time, room and booking link of every new show. The same show is never sent twice.
-- **Lineups.** One night at a time for every date with a posted show, one line per show, with seats left, a switch to hide sold-out shows, and each lineup one tap away with a star beside every name. Tap a name to read the comedian's credits.
-- **Ask the Cellar.** A chat that answers questions about the upcoming lineups ("who is on Wednesday with seats left?") and can follow a comedian for you, and gives the booking link for a show it recommends. It answers only from the database.
+- **All lineups.** One night at a time for every date with a posted show: each show with seats left and a Book button, and every comedian on it with photo, credits and a star to follow. A switch hides sold-out shows.
+- **Ask the Cellar.** A chat, one tap away from the corner of every page, that answers questions about the upcoming lineups ("who is on Wednesday with seats left?") and can follow a comedian for you, and gives the booking link for a show it recommends. It answers only from the database.
+- **Lineups stay true to the Cellar's page.** A comedian the Cellar takes off a lineup comes off here on the next refresh, and placeholder text such as "More to be announced" is never saved as a comedian. A page that comes back empty removes nothing.
+- **Saves to a phone's home screen** like an app. It is a website; there is nothing to install from a store.
 - **Refresh timed to the Cellar's posting pattern.** A scheduled job reloads every date the Cellar's lineup feed holds, then the seat counts from its booking feed: every 15 minutes on Tuesdays 9 am to 8 pm New York (when the weekly lineup lands), every 30 minutes from noon to 1 am, hourly otherwise. Opening the app also starts a refresh when the data is over 30 minutes old.
 - **The owner hears about problems first.** An hourly check emails the owner when there has been no good refresh for longer than the app's own recent norm (the 90th-percentile gap between good refreshes over the last 14 days, never under 2 hours), and the Lineups tab says the lineups may be out of date. A failed alert email is reported to the owner and retried on later refreshes for up to 48 hours.
 
 ## What is incomplete
 
-- **A comedian dropped from a lineup stays listed.** The refresh adds and updates; it does not yet remove an appearance the feed no longer shows.
 - **Alerts cover additions only.** There is no email when a show sells out, is cancelled, or a comedian is removed.
 - **Seat counts depend on the booking feed.** A show the booking feed does not list shows no seat status rather than a guess.
 - **Names are matched exactly after cleanup.** "Louis C.K." and "Louis CK" are the same person; a misspelled name followed in advance will not match a later billing.
@@ -35,7 +36,7 @@ The Cellar posts its lineups a few days ahead and they change often. Finding out
 - A daily and a weekly digest email, as an alternative to an email per refresh.
 - How often a comedian has played the Cellar, built from the lineups collected over time.
 - More clubs.
-- Remove dropped appearances and email when a starred comedian's show changes.
+- Email when a starred comedian's show changes or is dropped.
 
 ## How to run
 

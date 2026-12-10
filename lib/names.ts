@@ -29,3 +29,29 @@ export function normalizeName(raw: string): string {
   }
   return out.join(" ");
 }
+
+// Text the club bills in a comedian slot that is not a person.
+const PLACEHOLDERS = new Set([
+  "more to be announced",
+  "to be announced",
+  "more tba",
+  "tba",
+  "tbd",
+]);
+
+// True for a cleaned name that is a placeholder, not a comedian.
+export function isPlaceholderName(nameNorm: string): boolean {
+  return PLACEHOLDERS.has(nameNorm);
+}
+
+// Comedian ids to take off a show: those stored for it that the latest lineup
+// no longer lists. Nothing is removed when the lineup came back empty, so a
+// blank or broken page never wipes a show.
+export function droppedComedianIds(
+  storedIds: number[],
+  listedIds: number[],
+): number[] {
+  if (listedIds.length === 0) return [];
+  const listed = new Set(listedIds);
+  return storedIds.filter((id) => !listed.has(id));
+}
