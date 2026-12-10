@@ -4,9 +4,9 @@
 
 ## What this is
 
-Who's at the Cellar is for comedy fans who want to catch their favourite comedians at the Comedy Cellar in New York without checking the lineup page every day. A signed-in user stars comedians, sees only the upcoming shows those comedians are on (each with a link to the Cellar's own booking page), gets an email when a starred comedian is added to a lineup, checks one night with seats left, and can ask a chat about the lineups.
+Who's at the Cellar is for comedy fans who want to catch their favourite comedians at the Comedy Cellar in New York without checking the lineup page every day. A signed-in user stars comedians, sees only the upcoming shows those comedians are on (each with a link to the Cellar's own booking page), gets an email when a starred comedian is added to a lineup, checks one night with seats left, and can ask a chat about the lineups and the last two years of who played.
 
-A star is the alert. There is no separate favourites list, alert list or settings screen.
+A star is the alert. There is no separate favourites list, alert list or settings screen; the only setting is the email frequency switch on My shows.
 
 - Repo: https://github.com/khaledimad/cellar-night
 - Live address: https://www.whosatthecellar.com
@@ -17,7 +17,7 @@ A star is the alert. There is no separate favourites list, alert list or setting
 - Supabase Auth (email and password) and Postgres, read and written through Drizzle on the server.
 - Claude Haiku 5.5 (`claude-haiku-5-5`) for the chat, with tools.
 - Nodemailer over Gmail for the alert email.
-- GitHub Actions calls the refresh route on a schedule timed to the Cellar's posting pattern (15 minutes on Tuesdays, 30 minutes noon to 1 am New York, hourly otherwise) and an hourly watchdog calls the health route.
+- The database's scheduler (`pg_cron` job `cellar-refresh`, with `pg_net`) calls the refresh route every 30 minutes. GitHub Actions calls it too as a backup, and an hourly watchdog there calls the health route.
 - Vercel hosts the app.
 
 ## Folder map
@@ -27,25 +27,28 @@ A star is the alert. There is no separate favourites list, alert list or setting
 | `proxy.ts` | Route guard: signed-out visitors go to `/login` |
 | `app/login` | Sign-up and sign-in page |
 | `app/auth` | Auth server actions: `signUp`, `signIn`, `signOut` |
-| `app/(app)` | Signed-in pages: My shows (`/`), All lineups (`/lineups`), Ask the Cellar (`/ask`, opened from the corner button) |
+| `app/(app)` | Signed-in pages: My shows (`/`), All lineups (`/lineups`). The layout mounts the chat panel (`components/chat-panel.tsx`) on both |
+| `app/api/ask` | The chat: checks the signed-in user, streams the answer as one JSON object per line |
+| `app/unfollow` | "Stop emails about X" page from the alert email; works without sign-in, checked by a signed code |
 | `app/api/ingest` | Protected refresh route |
-| `app/actions` | Server actions for starring and for the chat |
+| `app/actions` | Server actions for starring and for the email frequency switch |
 | `components` | UI parts |
 | `lib/supabase` | Server and browser Supabase clients (auth only) |
 | `lib/db` | Drizzle client (`index.ts`) and table definitions (`schema.ts`) |
 | `lib/names.ts` | `normalizeName`, the only way names are matched |
 | `lib/booking.ts` | `bookingUrl` and `nyEpochSeconds` |
-| `lib/ingest` | Lineup feed fetch, HTML parse, upsert; `on-visit.ts` refreshes on a page visit when data is old |
-| `lib/alerts` | Finds new appearances for starred comedians and sends the email |
+| `lib/ingest` | Lineup feed fetch, HTML parse, upsert; `stale.ts` picks stored shows the page no longer lists; `on-visit.ts` refreshes on a page visit when data is old |
+| `lib/alerts` | Finds new appearances for starred comedians and sends the email; `links.ts` signs the stop-email links; `daily.ts` decides when a once-a-day user is due |
 | `lib/seats` | Booking feed fetch and seat counts |
 | `lib/queries` | Read queries and star/follow functions; plain arguments, no cookies |
-| `lib/chat` | Chat tool loop and tools |
+| `lib/chat` | Chat tool loop and tools (`index.ts`), sign-in and hourly limit plus the question log (`guard.ts`), which shows may be drawn as cards (`cards.ts`) |
+| `lib/history` | Mapping from the old scraper's tables, used for the one-off two-year load |
 | `drizzle` | Generated SQL migrations |
 | `tests` | Vitest tests |
 | `lib/health` | Stale check: threshold from the last 14 days of refresh gaps |
 | `lib/ops` | `notifyOwner`, the email to the app owner about a problem |
 | `app/api/health` | Protected health route: 503 and an owner email when lineups are stale |
-| `.github/workflows` | The timed refresh and the hourly watchdog |
+| `.github/workflows` | The backup refresh timer and the hourly watchdog |
 
 Tables are defined in `lib/db/schema.ts`; migrations live in `drizzle/`.
 
@@ -73,6 +76,8 @@ curl -s -X POST "$APP_URL/api/ingest" -H "x-ingest-secret: $INGEST_SECRET"
 | `appearances` | A comedian on a show, with bill position | show_id, comedian_id |
 | `favourites` | A user's star on a comedian | user_id, comedian_id |
 | `alerts_sent` | An alert already emailed | user_id, show_id, comedian_id |
+| `user_settings` | A user's email frequency (`now` or `daily`) and last daily send | user_id |
+| `chat_log` | One chat question: text, tools used, token counts, ok | id |
 | `ingest_runs` | One row per refresh | id |
 
 - A star is the alert subscription.
@@ -92,6 +97,10 @@ curl -s -X POST "$APP_URL/api/ingest" -H "x-ingest-secret: $INGEST_SECRET"
 - Tables are never read from the browser; nothing uses the Supabase data API.
 - Ingest upserts, and removes an appearance only when the show's lineup came back with names and no longer lists that comedian; a second run with no feed change adds and removes 0 rows.
 - Name matching goes through `normalizeName`; no fuzzy matching.
+- Shows that have started are history (two years, loaded once). Every query for pages or alerts filters to upcoming shows; a new query must say which side it reads.
+- The chat may draw a show card only for a show id that `search_shows` or `my_shows` returned in the same answer.
+- Stop-email links are signed with `INGEST_SECRET`; rotating it breaks links already sent.
+- A signed-out call to an `/api/` path gets a 401 from `proxy.ts`, not a redirect.
 - postgres.js with `prepare: false` on the pooled connection.
 - A deploy is reported as live only after a signed-in browser check: sign in on the live address with the test user in Playwright and read the All lineups tab's "Lineups updated" line. A curl of the routes alone is not enough.
 
