@@ -20,6 +20,7 @@ import {
   rooms,
   shows,
 } from "@/lib/db/schema";
+import { getComedianHistory } from "@/lib/queries/comedians";
 import { normalizeName } from "@/lib/names";
 import { isIsoDate } from "./dates";
 
@@ -39,6 +40,8 @@ export type LineupEntry = {
   description: string | null;
   headshotUrl: string | null;
   position: number;
+  // Past shows in the last two years.
+  played: number;
 };
 
 export type Person = { name: string; headshotUrl: string | null };
@@ -77,10 +80,13 @@ async function attachLineups(rows: ShowRow[]): Promise<ShowWithLineup[]> {
     )
     .orderBy(asc(appearances.showId), asc(appearances.position));
 
+  const history = await getComedianHistory([
+    ...new Set(entries.map((e) => e.comedianId)),
+  ]);
   const byShow = new Map<number, LineupEntry[]>();
   for (const { showId, ...entry } of entries) {
     const list = byShow.get(showId) ?? [];
-    list.push(entry);
+    list.push({ ...entry, played: history.get(entry.comedianId)?.played ?? 0 });
     byShow.set(showId, list);
   }
   return rows.map((row) => ({ ...row, lineup: byShow.get(row.id) ?? [] }));

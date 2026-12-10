@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { Avatar } from "@/components/avatar";
-import { formatDayChip, minutesAgoLabel, tidyCredits } from "@/components/format";
+import { formatDayChip, minutesAgoLabel, tidyCredits, playedText } from "@/components/format";
 import { ListHideSwitch } from "@/components/list-hide-switch";
 import { getCurrentUser } from "@/components/session";
 import { BookLink, SeatText } from "@/components/show-actions";
@@ -144,6 +144,11 @@ async function Night({ searchParams }: { searchParams: SearchParams }) {
                           {credits && (
                             <p className="line-clamp-2 text-[13px] text-muted">
                               {credits}
+                            </p>
+                          )}
+                          {c.played > 0 && (
+                            <p className="text-xs font-semibold text-muted">
+                              {playedText(c.played)}
                             </p>
                           )}
                         </div>

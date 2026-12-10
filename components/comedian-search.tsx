@@ -7,7 +7,7 @@ import {
   starComedianAction,
 } from "@/app/actions/favourites";
 import { Avatar } from "@/components/avatar";
-import { tidyCredits } from "@/components/format";
+import { lastOnText, tidyCredits } from "@/components/format";
 import { normalizeName } from "@/lib/names";
 
 type Option = {
@@ -17,6 +17,8 @@ type Option = {
   headshotUrl: string | null;
   description: string | null;
   upcoming: number;
+  played: number;
+  lastOn: string | null;
 };
 
 const SECRET_NAME = "Super Secret Pop Up";
@@ -38,6 +40,7 @@ export function ComedianSearch({
   const [pending, startTransition] = useTransition();
   const box = useRef<HTMLDivElement>(null);
   const typed = text.trim();
+  const today = new Date().toISOString().slice(0, 10);
 
   // Close the list on a tap or click outside it. A blur handler would close
   // it before a tap on a row registers on touch screens.
@@ -130,10 +133,16 @@ export function ComedianSearch({
                 {credits}
               </span>
             )}
-            {o.upcoming > 0 && (
+            {o.upcoming > 0 ? (
               <span className="block text-xs font-bold text-good">
                 On {o.upcoming} upcoming {o.upcoming === 1 ? "show" : "shows"}
               </span>
+            ) : (
+              o.lastOn && (
+                <span className="block text-xs text-muted">
+                  {lastOnText(o.lastOn, today)}
+                </span>
+              )
             )}
           </span>
           {pill(on)}

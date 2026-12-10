@@ -65,6 +65,23 @@ export function tidyCredits(raw: string | null): string {
     .join(" ");
 }
 
+// "Last on in April" for a past show date, with the year when it was not
+// this year: "Last on in April 2025".
+export function lastOnText(lastDate: string, today: string): string {
+  const month = new Date(`${lastDate}T12:00:00Z`).toLocaleDateString("en-US", {
+    month: "long",
+    timeZone: "UTC",
+  });
+  const year = lastDate.slice(0, 4);
+  return `Last on in ${month}${year === today.slice(0, 4) ? "" : ` ${year}`}`;
+}
+
+// "Played 41 times in 2 years"; empty when there is nothing to say.
+export function playedText(played: number): string {
+  if (played < 1) return "";
+  return `Played ${played} ${played === 1 ? "time" : "times"} in 2 years`;
+}
+
 // "Tonight" for today's date in New York, otherwise "Sun, Nov 15".
 export function formatShowDay(date: string, today: string): string {
   return date === today ? "Tonight" : formatShowDate(date);
