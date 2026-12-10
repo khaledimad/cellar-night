@@ -5,7 +5,11 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   // The Lineups tab used to live at /tonight.
   redirects() {
-    return [{ source: "/tonight", destination: "/lineups", permanent: true }];
+    return [
+      { source: "/tonight", destination: "/lineups", permanent: true },
+      // The chat used to be its own page; it now opens from the corner button.
+      { source: "/ask", destination: "/", permanent: false },
+    ];
   },
   partialPrefetching: true,
   turbopack: {
