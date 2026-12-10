@@ -121,6 +121,14 @@ export const alertsSent = pgTable(
   (t) => [primaryKey({ columns: [t.userId, t.showId, t.comedianId] })],
 ).enableRLS();
 
+// How a user wants alert emails: "now" (each refresh that finds something) or
+// "daily" (one email a day). No row means "now".
+export const userSettings = pgTable("user_settings", {
+  userId: uuid("user_id").primaryKey(),
+  alertMode: text("alert_mode").notNull().default("now"),
+  lastDailyAt: timestamp("last_daily_at", { withTimezone: true }),
+}).enableRLS();
+
 // One row per refresh.
 export const ingestRuns = pgTable("ingest_runs", {
   id: serial("id").primaryKey(),
